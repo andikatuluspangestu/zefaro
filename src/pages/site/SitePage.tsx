@@ -75,6 +75,8 @@ const messages = defineMessages({
       title: "This site isn't a Laravel app",
       body: "Zefaro's app tools need a Laravel project: its folder has no artisan file. The site is still served as usual.",
       detected: (name: string) => `Zefaro sees a ${name} project here. The app tools need Laravel; the site is still served as usual.`,
+      rustTitle: "A Laravel Rust app (beta)",
+      rust: "It runs as its own server, so Zefaro's PHP app tools don't apply. Start the App worker below, then open the site.",
     },
     noPhp: {
       title: "No PHP installed",
@@ -117,6 +119,8 @@ const messages = defineMessages({
       title: "Situs ini bukan aplikasi Laravel",
       body: "Alat aplikasi Zefaro butuh proyek Laravel: foldernya tidak punya file artisan. Situs tetap disajikan seperti biasa.",
       detected: (name: string) => `Zefaro melihat proyek ${name} di sini. Alat aplikasi butuh Laravel; situs tetap disajikan seperti biasa.`,
+      rustTitle: "Aplikasi Laravel Rust (beta)",
+      rust: "Aplikasi ini berjalan sebagai server sendiri, jadi alat aplikasi PHP Zefaro tidak berlaku. Jalankan worker App di bawah, lalu buka situsnya.",
     },
     noPhp: {
       title: "Belum ada PHP terpasang",
@@ -362,12 +366,18 @@ export function SitePage({
             <EmptyMedia variant="icon">
               <Icon name={fw?.icon ?? "laravel"} variant={fw && !fw.brand ? "solid" : "brands"} />
             </EmptyMedia>
-            <EmptyTitle>{t.notLaravel.title}</EmptyTitle>
+            <EmptyTitle>{site.framework === "laravel-rust" ? t.notLaravel.rustTitle : t.notLaravel.title}</EmptyTitle>
             <EmptyDescription>
-              {fw && fw.name !== "PHP" && fw.name !== "HTML" ? t.notLaravel.detected(fw.name) : t.notLaravel.body}
+              {site.framework === "laravel-rust" ? t.notLaravel.rust : fw && fw.name !== "PHP" && fw.name !== "HTML" ? t.notLaravel.detected(fw.name) : t.notLaravel.body}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
+        {/* A Laravel Rust app runs as a worker (`laravel dev`), so its workers are here. */}
+        {site.framework === "laravel-rust" && (
+          <div className="mt-6">
+            <WorkersTab site={name} overview={null} />
+          </div>
+        )}
         {/* Any site has requests, Laravel or not. */}
         <div className="mt-6">
           <RequestsView site={name} />

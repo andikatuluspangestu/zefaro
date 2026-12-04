@@ -6,6 +6,13 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-04
+
+### Fixed
+
+- **Laravel Rust sites.** The site page said it wasn't a Laravel app and had no Workers tab, so the App worker
+  (laravel dev) could not be started and the site answered 502. The page now lists the site's workers.
+
 ## [1.9.0] - 2026-12-04
 
 ### Added
@@ -416,6 +423,7 @@ development environment for Windows.
 - Every service listens on `127.0.0.1` only.
 - The installer isn't code-signed yet, so Windows SmartScreen asks you to confirm it.
 
+[1.9.1]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.1
 [1.9.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.0
 [1.8.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.8.0
 [1.7.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.7.0
