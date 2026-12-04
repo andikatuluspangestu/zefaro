@@ -6,6 +6,8 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-04
+
 ### Added
 
 - **Laravel CLI (BETA).** Settings → General → Laravel command downloads the new Laravel CLI 0.5.0, the program
@@ -414,6 +416,7 @@ development environment for Windows.
 - Every service listens on `127.0.0.1` only.
 - The installer isn't code-signed yet, so Windows SmartScreen asks you to confirm it.
 
+[1.9.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.0
 [1.8.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.8.0
 [1.7.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.7.0
 [1.6.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.6.0
