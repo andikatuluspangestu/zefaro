@@ -56,6 +56,7 @@ import type {
   TerminalInfo,
   TerminalShell,
   ToolsStatus,
+  LaravelCliStatus,
 } from "./types";
 import type {
   AppLog,
@@ -255,6 +256,10 @@ export const api = {
   toolsBinOnPath: () => invoke<boolean>("tools_bin_on_path"),
   installComposer: () => invoke<void>("tools_install_composer"),
   installLaravel: () => invoke<void>("tools_install_laravel"),
+  laravelCliStatus: () => invoke<LaravelCliStatus>("laravel_cli_status"),
+  /** Downloads the Laravel CLI release; returns its version. */
+  installLaravelCli: () => invoke<string>("laravel_cli_install"),
+  setLaravelCli: (on: boolean) => invoke<void>("set_laravel_cli", { on }),
   addBinToPath: () => invoke<void>("path_add_bin"),
 
   // services

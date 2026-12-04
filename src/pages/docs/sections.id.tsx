@@ -630,6 +630,21 @@ export const SECTIONS_ID: DocSection[] = [
           menyimpan filenya di folder Composer milik Zefaro, terpisah dari Composer yang mungkin sudah
           Anda punya. Laravel installer butuh PHP 8.2 atau yang lebih baru.
         </P>
+        <H3>Laravel CLI (BETA)</H3>
+        <P>
+          Laravel for Rust dibuat dengan program yang lebih baru, Laravel CLI (<C>laravel new app --rust</C>),
+          yang bukan installer Composer di atas. Pengaturan → Umum → Perintah Laravel mengunduhnya dari
+          rilis GitHub Laravel saat Anda menekan Pasang (versi yang dipatok, dicek dengan SHA-256, disimpan
+          di folder Zefaro sendiri; PATH Anda tidak diubah), dan sebuah switch memilih program yang
+          dijalankan <C>laravel</C> di folder bin Zefaro dan terminalnya. Skrip instalasi resmi Laravel
+          berada di balik pemeriksaan Cloudflare yang tidak bisa dilewati PowerShell, itulah sebabnya Zefaro
+          tidak memakainya. Laravel for Rust butuh Rust 1.99 atau lebih baru, yang hanya diperiksa Zefaro.
+          Ini BETA: Laravel for Rust sendiri masih beta. Situs baru punya pilihan Laravel Rust (beta) yang
+          menjalankan <C>laravel new app --rust</C> dan menyajikan aplikasi di alamat .test dengan meneruskan ke
+          server aplikasinya sendiri (port 8000 secara bawaan). Aplikasi Rust yang Anda tautkan sendiri juga
+          begitu: tab Worker-nya punya worker App yang menjalankan <C>laravel dev</C>, dan Anda memulainya di
+          sana. Butuh CLI, Node.js, dan Rust; Zefaro memeriksanya tetapi tidak memasang Rust.
+        </P>
         <H3>php, composer, dan laravel di terminal</H3>
         <P>
           Klik <em>Tambahkan ke PATH</em> di kartu <em>Command line (PATH)</em> pada daftar Versi

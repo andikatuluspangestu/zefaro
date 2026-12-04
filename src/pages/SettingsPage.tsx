@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AppInfo, CaStatus, Service, UpdateInfo } from "@/types";
+import type { AppInfo, CaStatus, LaravelCliStatus, Service, UpdateInfo } from "@/types";
 import { toast } from "sonner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "@/api";
@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/page-header";
 import { SettingGroup, SettingRow } from "@/components/settings-layout";
 import { ReleaseNotesPage } from "@/pages/ReleaseNotesPage";
 import { announceUpdate, openReleaseNotes, openUpdateDialog, updateMessages } from "@/components/update-check";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -210,6 +211,126 @@ function NoticesGroup({ info }: { info: AppInfo | null }) {
       {[
         <SettingRow key="errors" icon="bell" title={t.errors} description={t.errorsHint}>
           <SavedSwitch on={errors} change={setErrors} label={t.errors} />
+        </SettingRow>,
+      ]}
+    </SettingGroup>
+  );
+}
+
+const cliMessages = defineMessages({
+  en: {
+    title: "Laravel command",
+    hint: "Which program runs when you type laravel in a terminal.",
+    cli: "Laravel CLI",
+    beta: "BETA",
+    cliHint:
+      "The new Laravel CLI, which can make Laravel for Rust apps (laravel new app --rust). Off: the classic Composer-based installer.",
+    installWith: (v: string, mb: number, source: string) =>
+      `Installing downloads Laravel CLI ${v} (${mb} MB) from ${source} into Zefaro's own folder. Your PATH stays as it is.`,
+    install: "Install",
+    installing: "Installing…",
+    installed: (v: string) => `Laravel CLI ${v} installed.`,
+    rust: "Rust",
+    rustHint: "Laravel for Rust needs Rust 1.99 or later and builds with cargo.",
+    rustOk: (v: string) => `Rust ${v}`,
+    rustOld: (v: string) => `Rust ${v} is too old. Run rustup update.`,
+    rustMissing: "Not found. Install it from rustup.rs.",
+  },
+  id: {
+    title: "Perintah Laravel",
+    hint: "Program yang berjalan saat Anda mengetik laravel di terminal.",
+    cli: "Laravel CLI",
+    beta: "BETA",
+    cliHint:
+      "Laravel CLI baru yang bisa membuat aplikasi Laravel for Rust (laravel new app --rust). Mati: installer klasik berbasis Composer.",
+    installWith: (v: string, mb: number, source: string) =>
+      `Pemasangan mengunduh Laravel CLI ${v} (${mb} MB) dari ${source} ke folder Zefaro sendiri. PATH Anda tidak diubah.`,
+    install: "Pasang",
+    installing: "Memasang…",
+    installed: (v: string) => `Laravel CLI ${v} terpasang.`,
+    rust: "Rust",
+    rustHint: "Laravel for Rust butuh Rust 1.99 atau lebih baru dan dibangun dengan cargo.",
+    rustOk: (v: string) => `Rust ${v}`,
+    rustOld: (v: string) => `Rust ${v} terlalu lama. Jalankan rustup update.`,
+    rustMissing: "Tidak ditemukan. Pasang dari rustup.rs.",
+  },
+});
+
+/** BETA: which `laravel` Zefaro's bin folder holds, the Composer installer or the Laravel CLI. */
+function LaravelCliGroup() {
+  const t = useT(cliMessages);
+  const [status, setStatus] = useState<LaravelCliStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = () => api.laravelCliStatus().then(setStatus).catch((e) => toast.error(String(e)));
+  useEffect(() => {
+    load();
+  }, []);
+
+  const install = async () => {
+    setBusy(true);
+    try {
+      const version = await api.installLaravelCli();
+      await api.setLaravelCli(true);
+      toast.success(t.installed(version));
+    } catch (e) {
+      toast.error(String(e));
+    } finally {
+      setBusy(false);
+      load();
+    }
+  };
+  const toggle = (on: boolean) => {
+    if (!status) return;
+    setStatus({ ...status, enabled: on });
+    api.setLaravelCli(on).catch((e) => {
+      toast.error(String(e));
+      load();
+    });
+  };
+
+  return (
+    <SettingGroup title={t.title} hint={t.hint}>
+      {[
+        <SettingRow
+          key="cli"
+          icon="terminal"
+          title={
+            <span className="flex items-center gap-2">
+              {t.cli}
+              <Badge variant="secondary">{t.beta}</Badge>
+            </span>
+          }
+          description={
+            <>
+              {t.cliHint}
+              {status && !status.installed && (
+                <>
+                  <br />
+                  {t.installWith(status.downloadVersion, status.downloadMb, status.source)}
+                </>
+              )}
+            </>
+          }
+        >
+          {status === null ? (
+            <Pending />
+          ) : status.installed ? (
+            <Switch checked={status.enabled} onCheckedChange={toggle} aria-label={t.cli} />
+          ) : (
+            <Button size="sm" variant="outline" disabled={busy} onClick={install}>
+              {busy && <Spinner />}
+              {busy ? t.installing : t.install}
+            </Button>
+          )}
+        </SettingRow>,
+        <SettingRow key="rust" icon="gear" title={t.rust} description={t.rustHint}>
+          {status === null ? (
+            <TextPending className="w-24" />
+          ) : (
+            <span className="text-sm text-muted-foreground">
+              {status.rust ? (status.rustOk ? t.rustOk(status.rust) : t.rustOld(status.rust)) : t.rustMissing}
+            </span>
+          )}
         </SettingRow>,
       ]}
     </SettingGroup>
@@ -534,6 +655,7 @@ export function SettingsPage({ info, update = null }: { info: AppInfo | null; up
           <InterfaceGroup />
           <RunningGroup info={info} />
           <NoticesGroup info={info} />
+          <LaravelCliGroup />
         </TabsContent>
         <TabsContent value="updates" tabIndex={-1} className="space-y-6 outline-none">
           <UpdatesGroup info={info} update={update} onNotes={(newer) => setNotes({ newer })} />

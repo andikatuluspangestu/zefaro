@@ -674,8 +674,12 @@ pub fn managed_block(
 
 /// Point `bin\php.bat` (and the Composer/Laravel shims, when installed) at the
 /// active line. These shims are what `php`, `composer` and `laravel` resolve to
-/// once `bin` is on PATH.
-pub fn write_shims(active: &str) -> AppResult<()> {
+/// once `bin` is on PATH. With `laravel_cli` (BETA), `laravel` is the Laravel CLI
+/// instead of the Composer installer.
+pub fn write_shims(active: &str, laravel_cli: bool) -> AppResult<()> {
+    if laravel_cli {
+        crate::engine::laravel_cli::write_shim()?;
+    }
     if !is_installed(active) {
         return Ok(());
     }
@@ -686,7 +690,11 @@ pub fn write_shims(active: &str) -> AppResult<()> {
     fs::write(bin.join("php.bat"), shim(format!("\"{}\" %*", php.display())))?;
 
     let env = format!("set \"COMPOSER_HOME={}\"\r\n", paths::composer_home().display());
+    let cli_shim = laravel_cli && crate::engine::laravel_cli::exe().is_some();
     for (name, script) in [("composer.bat", paths::composer_phar()), ("laravel.bat", paths::laravel_bin())] {
+        if name == "laravel.bat" && cli_shim {
+            continue;
+        }
         if script.is_file() {
             fs::write(
                 bin.join(name),

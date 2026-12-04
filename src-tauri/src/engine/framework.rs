@@ -43,9 +43,20 @@ const FILES: &[(&str, &str)] = &[
     ("bin/console", "symfony"),
 ];
 
+/// A Laravel for Rust app (BETA): a Cargo project that depends on Laravel's
+/// crate, with the app's own `.env` or `src/app.rs` next to it. Spatie's
+/// packages and other crates that only mention Laravel have neither.
+pub fn is_laravel_rust(dir: &Path) -> bool {
+    let Ok(cargo) = fs::read_to_string(dir.join("Cargo.toml")) else { return false };
+    cargo.to_lowercase().contains("laravel") && (dir.join(".env").is_file() || dir.join("src").join("app.rs").is_file())
+}
+
 /// The framework id ("laravel", "wordpress", …), "php" for other PHP
 /// projects, "static" for plain HTML, None when the folder is empty or gone.
 pub fn detect(dir: &Path) -> Option<&'static str> {
+    if is_laravel_rust(dir) {
+        return Some("laravel-rust");
+    }
     if let Ok(text) = fs::read_to_string(dir.join("composer.json")) {
         if let Ok(json) = serde_json::from_str::<Value>(&text) {
             let has = |name: &str| {
@@ -96,6 +107,10 @@ mod tests {
             ("wordpress", &[("wp-load.php", "<?php"), ("index.php", "<?php")], Some("wordpress")),
             ("drupal", &[("core/lib/Drupal.php", "<?php")], Some("drupal")),
             ("joomla", &[("libraries/src/Factory.php", "<?php")], Some("joomla")),
+            ("rust", &[("Cargo.toml", "[dependencies]\nlaravel-rust = \"0.1\"\n"), (".env", "APP_KEY=x\n")], Some("laravel-rust")),
+            ("rust-app-rs", &[("Cargo.toml", "[dependencies]\nlaravel = \"0.1\"\n"), ("src/app.rs", "")], Some("laravel-rust")),
+            ("rust-crate", &[("Cargo.toml", "[package]\nname = \"laravel-package-tools-rust\"\n"), ("src/lib.rs", "")], None),
+            ("rust-other", &[("Cargo.toml", "[package]\nname = \"tool\"\n"), (".env", "A=1\n")], None),
             ("plain", &[("public/index.php", "<?php")], Some("php")),
             ("html", &[("index.html", "<p>")], Some("static")),
             ("broken", &[("composer.json", "{ nope"), ("index.php", "<?php")], Some("php")),

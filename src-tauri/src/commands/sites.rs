@@ -69,6 +69,9 @@ pub(crate) fn link(state: &AppState, path: String, opts: Link) -> AppResult<Site
         )));
     }
 
+    // A Laravel for Rust app (BETA) runs its own server: nginx forwards to it,
+    // and a worker starts it.
+    let rust = crate::engine::framework::is_laravel_rust(Path::new(&path));
     let mut cfg = state.config.lock().unwrap();
     if cfg.sites.iter().any(|s| s.name == name) {
         return Err(AppError::msg(crate::tr!(
@@ -84,12 +87,22 @@ pub(crate) fn link(state: &AppState, path: String, opts: Link) -> AppResult<Site
         php_version: opts.php.unwrap_or_else(|| cfg.default_php.clone()),
         kind: "linked".into(),
         framework: None,
-        proxy: opts.proxy,
+        proxy: opts.proxy.or(rust.then_some(crate::engine::laravel_cli::APP_PORT)),
         php_limits: None,
     };
     // A project still pointing at localhost gets its new address.
     laravel::sync_app_url(Path::new(&site.path), &site.url, &cfg.tld);
     cfg.sites.push(site.clone());
+    if rust {
+        let taken: Vec<String> = cfg.workers.iter().map(|w| w.id.clone()).collect();
+        cfg.workers.push(laravel::Worker {
+            id: laravel::new_worker_id(&format!("{name} app"), &taken),
+            site: name.clone(),
+            label: "App".into(),
+            command: crate::engine::laravel_cli::DEV_COMMAND.into(),
+            autostart: false,
+        });
+    }
     let snapshot = cfg.clone();
     drop(cfg);
     let _ = crate::config::save(&snapshot);

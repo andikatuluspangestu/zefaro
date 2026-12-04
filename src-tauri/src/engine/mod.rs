@@ -22,6 +22,7 @@ pub mod errwatch;
 pub mod framework;
 pub mod import;
 pub mod laravel;
+pub mod laravel_cli;
 pub mod locks;
 pub mod logs;
 pub mod mailpit;

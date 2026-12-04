@@ -123,6 +123,11 @@ pub(crate) fn tool_path(php: &str) -> OsString {
     if node::is_installed(&cfg.node_default) {
         dirs.push(node::dir(&cfg.node_default));
     }
+    // rustup's folder: Laravel for Rust builds with cargo, and a Zefaro started
+    // before Rust was installed doesn't have it on its PATH yet.
+    if let Some(home) = dirs::home_dir() {
+        dirs.push(home.join(".cargo").join("bin"));
+    }
     if let Some(existing) = std::env::var_os("PATH") {
         dirs.extend(std::env::split_paths(&existing));
     }
@@ -1011,30 +1016,41 @@ pub fn new_worker_id(label: &str, taken: &[String]) -> String {
 }
 
 pub fn worker_spec(cfg: &ZefaroConfig, w: &Worker) -> AppResult<Spec> {
-    let app = App::for_site(cfg, &w.site)?;
+    let site = cfg.sites.iter().find(|s| s.name == w.site).ok_or_else(|| {
+        AppError::msg(crate::tr!("That site no longer exists.", "Situs itu sudah tidak ada."))
+    })?;
     let words = split_words(&w.command);
-    let (program, args): (PathBuf, Vec<OsString>) = match words.first().map(String::as_str) {
+    // Only a PHP command needs the site's PHP: a site behind a dev server (Vite,
+    // Laravel for Rust) runs its commands without any.
+    let (program, args, cwd, php): (PathBuf, Vec<OsString>, PathBuf, String) = match words.first().map(String::as_str) {
         None => {
             return Err(AppError::msg(crate::tr!("Enter a command to run.", "Isi perintah yang dijalankan.")));
         }
         Some("php") => {
+            let app = App::for_site(cfg, &w.site)?;
             app.require_ready()?;
             let mut args: Vec<OsString> = vec!["-c".into(), app.php_ini().into()];
             args.extend(words[1..].iter().map(OsString::from));
-            (app.php_exe(), args)
+            (app.php_exe(), args, app.path.clone(), app.php.clone())
         }
         Some(_) => {
             let comspec = std::env::var_os("ComSpec").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("cmd.exe"));
-            (comspec, vec!["/d".into(), "/s".into(), "/c".into(), w.command.clone().into()])
+            let php = if php::is_installed(&site.php_version) { site.php_version.clone() } else { cfg.default_php.clone() };
+            (
+                comspec,
+                vec!["/d".into(), "/s".into(), "/c".into(), w.command.clone().into()],
+                PathBuf::from(&site.path),
+                php,
+            )
         }
     };
     Ok(Spec {
         id: worker_service_id(&w.id),
         program,
         args,
-        cwd: app.path.clone(),
+        cwd,
         env: vec![
-            ("PATH".into(), tool_path(&app.php).to_string_lossy().into_owned()),
+            ("PATH".into(), tool_path(&php).to_string_lossy().into_owned()),
             ("NO_COLOR".into(), "1".into()),
         ],
         log: paths::logs_dir().join(format!("{}.log", worker_log_id(w))),

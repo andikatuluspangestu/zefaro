@@ -6,6 +6,19 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Laravel CLI (BETA).** Settings → General → Laravel command downloads the new Laravel CLI 0.5.0, the program
+  that makes Laravel for Rust apps (`laravel new app --rust`), from Laravel's GitHub releases when you click
+  Install: checked against its SHA-256, kept in Zefaro's own folder, PATH untouched. (Laravel's own install
+  script is behind a Cloudflare check PowerShell can't pass.) A switch decides whether `laravel` in Zefaro's bin
+  folder and terminals is that CLI or the classic Composer-based installer, and the page shows whether Rust 1.99
+  or later is found.
+- **Laravel Rust sites (BETA).** New site has a Laravel Rust (beta) choice that runs `laravel new app --rust` and
+  serves the app at `app.test` by forwarding to its own server (port 8000 by default). Linking an existing Rust
+  app does the same and adds an App worker (`laravel dev`) to its Workers tab. Needs the CLI, Node.js and
+  Rust 1.99+; Zefaro checks for them but doesn't install Rust.
+
 ## [1.8.0] - 2026-11-22
 
 ### Added

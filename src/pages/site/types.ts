@@ -390,8 +390,8 @@ export interface WorkerStatus extends Worker {
 
 export interface NewSite {
   /** What to make: a Laravel app, WordPress, a plain PHP folder, or a name for a dev server. */
-  kind: "laravel" | "wordpress" | "php" | "proxy";
-  /** Proxy sites: the dev server's port. */
+  kind: "laravel" | "wordpress" | "php" | "proxy" | "rust";
+  /** Proxy and Laravel Rust sites: the port the app listens on. */
   proxyPort: number;
   /** Proxy sites: the project's existing folder. */
   folder: string;
@@ -419,6 +419,12 @@ export interface NewSiteDefaults {
   activePhp: string | null;
   installer: boolean;
   composer: boolean;
+  /** The Laravel CLI (BETA) that makes Laravel Rust apps is installed. */
+  laravelCli: boolean;
+  /** Installed Rust version, if any. */
+  rust: string | null;
+  /** That Rust is new enough for Laravel Rust. */
+  rustOk: boolean;
   /** Active Node.js line, if installed. */
   node: string | null;
   git: boolean;

@@ -111,7 +111,7 @@ pub async fn php_install(
         cfg.clone()
     };
     config::save(&snapshot)?;
-    php::write_shims(&snapshot.default_php)?;
+    php::write_shims(&snapshot.default_php, snapshot.laravel_cli)?;
     let sup = state.supervisor.clone();
     blocking(move || {
         if was_running {
@@ -136,7 +136,7 @@ pub async fn php_activate(state: State<'_, AppState>, version: String) -> AppRes
         cfg.clone()
     };
     config::save(&snapshot)?;
-    php::write_shims(&snapshot.default_php)?;
+    php::write_shims(&snapshot.default_php, snapshot.laravel_cli)?;
     // Sites whose own version isn't installed fall back to the active one.
     let sup = state.supervisor.clone();
     blocking(move || nginx::sync(&snapshot, &sup)).await

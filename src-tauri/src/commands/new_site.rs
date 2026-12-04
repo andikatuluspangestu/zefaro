@@ -4,7 +4,7 @@
 
 use super::blocking;
 use crate::engine::laravel::{self, JobHandle, SiteJob};
-use crate::engine::{dbio, mariadb, mysql, node, paths, php, postgres, process, supervisor};
+use crate::engine::{dbio, laravel_cli, mariadb, mysql, node, paths, php, postgres, process, supervisor};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
@@ -15,10 +15,11 @@ use tauri::{AppHandle, Manager, State};
 #[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct NewSite {
-    /// "laravel" (also when empty), "wordpress", "php" or "proxy".
+    /// "laravel" (also when empty), "wordpress", "php", "proxy" or "rust" (BETA).
     #[serde(default)]
     pub kind: String,
-    /// Proxy sites: the port the project's dev server listens on.
+    /// Proxy sites and Laravel for Rust: the port the project's server listens
+    /// on (Laravel for Rust: 8000 when 0).
     #[serde(default)]
     pub proxy_port: u16,
     /// Proxy sites: the project's existing folder.
@@ -60,6 +61,11 @@ pub struct NewSiteDefaults {
     /// Active Node.js line, if one is installed.
     pub node: Option<String>,
     pub git: bool,
+    /// BETA, Laravel for Rust: the Laravel CLI is installed, the Rust version
+    /// found, and whether it is 1.99 or later.
+    pub laravel_cli: bool,
+    pub rust: Option<String>,
+    pub rust_ok: bool,
     pub mariadb_running: bool,
     pub mysql_running: bool,
     /// MySQL is downloaded; its first start otherwise downloads it.
@@ -83,7 +89,11 @@ pub async fn new_site_defaults(state: State<'_, AppState>) -> AppResult<NewSiteD
         let mut php_versions: Vec<String> = php::installed().into_keys().collect();
         php_versions.sort_by_key(|v| std::cmp::Reverse(php::minor_key(v)));
         let git = process::command("where").arg("git").output().map(|o| o.status.success()).unwrap_or(false);
+        let rust = laravel_cli::rust_version();
         Ok(NewSiteDefaults {
+            laravel_cli: laravel_cli::exe().is_some(),
+            rust_ok: rust.as_deref().is_some_and(laravel_cli::rust_is_new_enough),
+            rust,
             parent: if cfg.new_site_parent.is_empty() {
                 default_parent().display().to_string()
             } else {
@@ -232,6 +242,7 @@ pub fn new_site_create(options: NewSite, app: AppHandle, state: State<AppState>)
     match o.kind.as_str() {
         "wordpress" | "php" => return create_files_site(o, app, &state),
         "proxy" => return create_proxy_site(o, app, &state),
+        "rust" => return create_rust_site(o, app, &state),
         _ => {}
     }
     let target = target(&state, &o.name, &o.parent)?;
@@ -458,6 +469,77 @@ fn create_proxy_site(o: NewSite, app: AppHandle, state: &AppState) -> AppResult<
         job.finish(result.map(|_| Some(0)));
     });
     Ok(shown)
+}
+
+/// BETA: a Laravel for Rust app. The Laravel CLI makes it (`laravel new <name>
+/// --rust`: it downloads the starter, writes .env, installs npm packages and
+/// compiles), then Zefaro links it behind nginx and adds a worker that starts it.
+fn create_rust_site(o: NewSite, app: AppHandle, state: &AppState) -> AppResult<SiteJob> {
+    let target = target(state, &o.name, &o.parent)?;
+    let Some(cli) = laravel_cli::exe() else {
+        return Err(AppError::msg(crate::tr!(
+            "Install the Laravel CLI first (Settings → General → Laravel command).",
+            "Pasang Laravel CLI terlebih dahulu (Pengaturan → Umum → Perintah Laravel)."
+        )));
+    };
+    let (node_line, php_line) = {
+        let cfg = state.config.lock().unwrap();
+        (cfg.node_default.clone(), cfg.default_php.clone())
+    };
+    if !node::is_installed(&node_line) {
+        return Err(AppError::msg(crate::tr!(
+            "Laravel for Rust builds its front end with Node.js. Install it on the Node.js page.",
+            "Laravel for Rust membangun front end-nya dengan Node.js. Pasang di halaman Node.js."
+        )));
+    }
+    if !laravel_cli::rust_version().as_deref().is_some_and(laravel_cli::rust_is_new_enough) {
+        return Err(AppError::msg(crate::tr!(
+            "Laravel for Rust needs Rust 1.99 or later (rustup.rs) and the Visual Studio C++ build tools.",
+            "Laravel for Rust butuh Rust 1.99 atau lebih baru (rustup.rs) dan Visual Studio C++ build tools."
+        )));
+    }
+    fs::create_dir_all(&o.parent)?;
+    remember_parent(state, &o.parent);
+    let job = state.site_jobs.begin(&o.name, format!("laravel new {} --rust", o.name));
+    let shown = job.job();
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let result = create_rust(&state, &job, &o, &target, &cli, &php_line);
+        if result.is_err() && Path::new(&target.path).exists() && state.config.lock().unwrap().sites.iter().all(|s| s.name != o.name) {
+            job.line(crate::tr!(
+                format!("Zefaro left {} as it is. Delete it before trying the same name again.", target.path),
+                format!("Zefaro membiarkan {} apa adanya. Hapus folder itu sebelum mencoba nama yang sama lagi.", target.path)
+            ));
+        }
+        job.finish(result.map(|_| Some(0)));
+    });
+    Ok(shown)
+}
+
+fn create_rust(state: &AppState, job: &JobHandle, o: &NewSite, target: &NewSiteTarget, cli: &Path, php_line: &str) -> AppResult<()> {
+    let mut cmd = process::command(cli);
+    cmd.args(["new", &o.name, "--rust"]).current_dir(&o.parent).env("PATH", laravel::tool_path(php_line));
+    // Under a coding agent the CLI prints one line of JSON instead of its
+    // progress. Zefaro may be started from such a terminal; show the progress.
+    for var in process::AGENT_VARS {
+        cmd.env_remove(var);
+    }
+    job.line(format!("> laravel new {} --rust", o.name));
+    step(job.run(cmd)?, "laravel new")?;
+    if !Path::new(&target.path).join("Cargo.toml").is_file() {
+        return Err(AppError::msg(crate::tr!(
+            "The CLI finished, but the project folder has no Cargo.toml.",
+            "CLI selesai, tetapi folder proyek tidak punya Cargo.toml."
+        )));
+    }
+    let port = if o.proxy_port == 0 { laravel_cli::APP_PORT } else { o.proxy_port };
+    let link = super::sites::Link { name: Some(o.name.clone()), proxy: Some(port), ..Default::default() };
+    let site = link_new(state, job, o, &target.path, link)?;
+    job.line(crate::tr!(
+        format!("{} forwards to localhost:{port}. Start the app from the site's Workers tab (App: laravel dev).", site.url),
+        format!("{} diteruskan ke localhost:{port}. Jalankan aplikasinya dari tab Worker situs (App: laravel dev).", site.url)
+    ));
+    Ok(())
 }
 
 /// Fails with a message, so the job ends "failed" with it as the last line.

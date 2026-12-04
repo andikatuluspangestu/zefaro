@@ -297,6 +297,9 @@ pub struct ZefaroConfig {
     /// Tell the user when a site answers with a server error or its Laravel
     /// log gets an error.
     pub notify_errors: bool,
+    /// BETA: `laravel` in Zefaro's bin folder is the Laravel CLI (which can make
+    /// Laravel for Rust apps), not the Composer-based installer.
+    pub laravel_cli: bool,
 }
 
 impl ZefaroConfig {
@@ -342,6 +345,7 @@ impl Default for ZefaroConfig {
             postgres: DbTuning::postgres_default(),
             backup_schedule: BackupSchedule::default(),
             notify_errors: true,
+            laravel_cli: false,
         }
     }
 }

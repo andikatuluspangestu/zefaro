@@ -9,6 +9,7 @@ export interface FrameworkInfo {
 
 const FRAMEWORKS: Record<string, FrameworkInfo> = {
   laravel: { name: "Laravel", icon: "laravel", brand: true },
+  "laravel-rust": { name: "Laravel Rust (beta)", icon: "laravel", brand: true },
   statamic: { name: "Statamic", icon: "laravel", brand: true },
   lumen: { name: "Lumen", icon: "laravel", brand: true },
   symfony: { name: "Symfony", icon: "symfony", brand: true },

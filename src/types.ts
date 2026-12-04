@@ -86,6 +86,22 @@ export interface ToolsStatus {
   binOnPath: boolean;
 }
 
+/** BETA: the Laravel CLI, which can make Laravel for Rust apps. */
+export interface LaravelCliStatus {
+  /** `laravel` in Zefaro's bin folder is the CLI. */
+  enabled: boolean;
+  /** The CLI's version when installed. */
+  installed: string | null;
+  /** The release Zefaro downloads, its size in MB and where it comes from. */
+  downloadVersion: string;
+  downloadMb: number;
+  source: string;
+  /** The Rust toolchain's version when found. */
+  rust: string | null;
+  /** That Rust is 1.99 or later. */
+  rustOk: boolean;
+}
+
 export type ServiceStatus = "running" | "starting" | "stopped" | "error";
 
 export interface Service {

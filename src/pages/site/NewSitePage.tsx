@@ -30,8 +30,16 @@ const messages = defineMessages({
       wordpress: { label: "WordPress", hint: "The latest release, with a MariaDB database" },
       php: { label: "PHP", hint: "A folder with one index.php to start from" },
       proxy: { label: "Dev server", hint: "A .test name for Vite, Next.js or another dev server" },
+      rust: { label: "Laravel Rust (beta)", hint: "A Laravel app on Rust, from the Laravel CLI" },
     },
+    rustNeeds: {
+      cli: "Laravel Rust needs the Laravel CLI. Install it in Settings, General.",
+      node: "Laravel Rust needs Node.js. Install it on the Node.js page.",
+      rust: (found: string | null) => (found ? `Laravel Rust needs Rust 1.99 or later; this PC has ${found}. Update it with rustup update.` : "Laravel Rust needs Rust 1.99 or later. Install it from rustup.rs."),
+    },
+    rustNext: "Start the App worker in the site's Workers tab to run it.",
     descriptions: {
+      rust: "Zefaro makes a Laravel for Rust app with the Laravel CLI and serves it at a .test address by forwarding to the app's own server. BETA.",
       laravel: "Zefaro makes a Laravel app with the Laravel installer, links it, and points its .env at Zefaro's services.",
       wordpress: "Zefaro downloads WordPress from WordPress.org, checks it, creates its database and writes wp-config.php.",
       php: "Zefaro makes a folder with an index.php and serves it with the PHP version you pick.",
@@ -49,6 +57,7 @@ const messages = defineMessages({
       wordpress: "This takes a minute: WordPress is about 30 MB.",
       php: "This takes a moment.",
       proxy: "This takes a moment.",
+      rust: "This takes a few minutes: the app's packages are downloaded and built.",
     },
     wpNext: "Open the site to choose its title and make the admin account.",
     name: "Name",
@@ -129,8 +138,16 @@ const messages = defineMessages({
       wordpress: { label: "WordPress", hint: "Rilis terbaru, dengan database MariaDB" },
       php: { label: "PHP", hint: "Folder berisi satu index.php untuk memulai" },
       proxy: { label: "Dev server", hint: "Alamat .test untuk Vite, Next.js, atau dev server lain" },
+      rust: { label: "Laravel Rust (beta)", hint: "Aplikasi Laravel di Rust, dari Laravel CLI" },
     },
+    rustNeeds: {
+      cli: "Laravel Rust butuh Laravel CLI. Pasang di Pengaturan, Umum.",
+      node: "Laravel Rust butuh Node.js. Pasang di halaman Node.js.",
+      rust: (found: string | null) => (found ? `Laravel Rust butuh Rust 1.99 atau lebih baru; PC ini punya ${found}. Perbarui dengan rustup update.` : "Laravel Rust butuh Rust 1.99 atau lebih baru. Pasang dari rustup.rs."),
+    },
+    rustNext: "Jalankan worker App di tab Worker situs untuk menjalankannya.",
     descriptions: {
+      rust: "Zefaro membuat aplikasi Laravel untuk Rust dengan Laravel CLI dan menyajikannya di alamat .test dengan meneruskan ke server aplikasinya sendiri. BETA.",
       laravel: "Zefaro membuat aplikasi Laravel dengan installer Laravel, menautkannya, dan mengarahkan .env-nya ke layanan Zefaro.",
       wordpress: "Zefaro mengunduh WordPress dari WordPress.org, memeriksanya, membuat database-nya, dan menulis wp-config.php.",
       php: "Zefaro membuat folder berisi index.php dan menyajikannya dengan versi PHP yang Anda pilih.",
@@ -148,6 +165,7 @@ const messages = defineMessages({
       wordpress: "Butuh sekitar satu menit: WordPress berukuran sekitar 30 MB.",
       php: "Hanya sebentar.",
       proxy: "Hanya sebentar.",
+      rust: "Butuh beberapa menit: paket aplikasi diunduh dan dibangun.",
     },
     wpNext: "Buka situsnya untuk memilih judul dan membuat akun admin.",
     name: "Nama",
@@ -225,6 +243,7 @@ const KINDS: { id: Kind; icon: string; brand?: boolean }[] = [
   { id: "wordpress", icon: "wordpress", brand: true },
   { id: "php", icon: "php", brand: true },
   { id: "proxy", icon: "node-js", brand: true },
+  { id: "rust", icon: "gear" },
 ];
 const NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -319,12 +338,19 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
   const isKit = form.kit !== "none";
   const officialKit = isKit && form.kit !== "community";
   const toolsMissing = kind === "laravel" && (!defaults.installer || !defaults.composer);
+  const rustWarnings =
+    kind === "rust"
+      ? [!defaults.laravelCli && t.rustNeeds.cli, !defaults.node && t.rustNeeds.node, !defaults.rustOk && t.rustNeeds.rust(defaults.rust)].filter((w): w is string => !!w)
+      : [];
+  const validPort = form.proxyPort > 0 && form.proxyPort < 65536;
   const scheme = form.https ? "https" : "http";
   const proxyUrl = `${scheme}://${form.name || "my-app"}.${defaults.tld}`;
   const canCreate =
     kind === "proxy"
-      ? NAME_RE.test(form.name) && form.folder.trim() !== "" && form.proxyPort > 0 && form.proxyPort < 65536
-      : !!target &&
+      ? NAME_RE.test(form.name) && form.folder.trim() !== "" && validPort
+      : kind === "rust"
+        ? !!target && !problem && validPort && rustWarnings.length === 0
+        : !!target &&
         !problem &&
         !!form.php &&
         !toolsMissing &&
@@ -385,7 +411,8 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
               <Icon name="circle-check" />
               {t.done(url)}
             </span>
-            {kind === "laravel" && (
+            {kind === "rust" && <span className="w-full text-xs text-muted-foreground">{t.rustNext}</span>}
+            {(kind === "laravel" || kind === "rust") && (
               <Button onClick={() => onOpenSite(form.name)}>
                 <Icon name="screwdriver-wrench" />
                 {t.openTools}
@@ -426,7 +453,14 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
         <p className="text-sm text-muted-foreground">{t.descriptions[kind]}</p>
       </div>
 
-      {defaults.phpVersions.length === 0 && kind !== "proxy" && <IconAlert icon="triangle-exclamation" className="mb-4 border-warning/40 text-warning" title={t.noPhp} />}
+      {rustWarnings.length > 0 && (
+        <IconAlert icon="triangle-exclamation" className="mb-4 border-warning/40 text-warning" title={rustWarnings[0]}>
+          {rustWarnings.slice(1).map((w) => (
+            <div key={w}>{w}</div>
+          ))}
+        </IconAlert>
+      )}
+      {defaults.phpVersions.length === 0 && kind !== "proxy" && kind !== "rust" && <IconAlert icon="triangle-exclamation" className="mb-4 border-warning/40 text-warning" title={t.noPhp} />}
       {toolsMissing && defaults.phpVersions.length > 0 && (
         <IconAlert
           icon="box-open"
@@ -464,7 +498,13 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
                 key={k.id}
                 type="button"
                 aria-pressed={kind === k.id}
-                onClick={() => set("kind", k.id)}
+                onClick={() =>
+                  setForm((f) => {
+                    if (!f) return f;
+                    const port = k.id === "rust" ? 8000 : f.kind === "rust" && f.proxyPort === 8000 ? 5173 : f.proxyPort;
+                    return { ...f, kind: k.id, proxyPort: port };
+                  })
+                }
                 className={cn(
                   "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50",
                   kind === k.id && "border-primary bg-primary/5",
@@ -524,17 +564,31 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
               />
             </Field>
           ) : (
-            <Field label={t.folder}>
-              <div className="flex max-w-xl gap-2">
-                <Input value={form.parent} onChange={(e) => set("parent", e.target.value)} className="font-mono text-xs" spellCheck={false} />
-                <Button variant="outline" onClick={browse}>
-                  <Icon name="folder-open" />
-                  {t.browse}
-                </Button>
-              </div>
-            </Field>
+            <>
+              <Field label={t.folder}>
+                <div className="flex max-w-xl gap-2">
+                  <Input value={form.parent} onChange={(e) => set("parent", e.target.value)} className="font-mono text-xs" spellCheck={false} />
+                  <Button variant="outline" onClick={browse}>
+                    <Icon name="folder-open" />
+                    {t.browse}
+                  </Button>
+                </div>
+              </Field>
+              {kind === "rust" && (
+                <Field label={t.port} hint={t.portHint}>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={form.proxyPort || ""}
+                    onChange={(e) => set("proxyPort", Number(e.target.value) || 0)}
+                    className="w-32 font-mono"
+                  />
+                </Field>
+              )}
+            </>
           )}
-          {kind !== "proxy" && (
+          {kind !== "proxy" && kind !== "rust" && (
           <Field label={t.php}>
             <Select value={form.php} onValueChange={(v) => set("php", v)} disabled={defaults.phpVersions.length === 0}>
               <SelectTrigger className="w-32">
