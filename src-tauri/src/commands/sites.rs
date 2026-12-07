@@ -71,7 +71,7 @@ pub(crate) fn link(state: &AppState, path: String, opts: Link) -> AppResult<Site
 
     // A Laravel for Rust app (BETA) runs its own server: nginx forwards to it,
     // and a worker starts it.
-    let rust = crate::engine::framework::is_laravel_rust(Path::new(&path));
+    let rust = crate::engine::laravel_cli::ENABLED && crate::engine::framework::is_laravel_rust(Path::new(&path));
     let mut cfg = state.config.lock().unwrap();
     if cfg.sites.iter().any(|s| s.name == name) {
         return Err(AppError::msg(crate::tr!(

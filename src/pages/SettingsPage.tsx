@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { THEME_SETTINGS, useTheme, type ThemeSetting } from "@/theme";
 import { LANG_SETTINGS, defineMessages, localeOf, resolveLang, useLang, useT, type LangSetting } from "@/i18n";
+import { LARAVEL_RUST } from "@/lib/features";
 
 // One layout with the other settings pages (DESIGN.md): titled groups of rows,
 // each row an icon, its name, at most one short line on what it does, and its
@@ -655,7 +656,7 @@ export function SettingsPage({ info, update = null }: { info: AppInfo | null; up
           <InterfaceGroup />
           <RunningGroup info={info} />
           <NoticesGroup info={info} />
-          <LaravelCliGroup />
+          {LARAVEL_RUST && <LaravelCliGroup />}
         </TabsContent>
         <TabsContent value="updates" tabIndex={-1} className="space-y-6 outline-none">
           <UpdatesGroup info={info} update={update} onNotes={(newer) => setNotes({ newer })} />

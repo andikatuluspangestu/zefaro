@@ -677,6 +677,7 @@ pub fn managed_block(
 /// once `bin` is on PATH. With `laravel_cli` (BETA), `laravel` is the Laravel CLI
 /// instead of the Composer installer.
 pub fn write_shims(active: &str, laravel_cli: bool) -> AppResult<()> {
+    let laravel_cli = laravel_cli && crate::engine::laravel_cli::ENABLED;
     if laravel_cli {
         crate::engine::laravel_cli::write_shim()?;
     }

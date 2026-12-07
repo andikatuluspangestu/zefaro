@@ -6,6 +6,12 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Laravel for Rust (BETA) is turned off.** A Laravel Rust site answered 502 and the cause is not found yet, so the
+  Laravel command setting, the Laravel Rust choice in New site and the automatic App worker are hidden. The code
+  stays behind one switch until it is known to work.
+
 ## [1.9.1] - 2026-12-04
 
 ### Fixed

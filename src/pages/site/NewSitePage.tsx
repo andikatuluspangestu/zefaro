@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { defineMessages, useT } from "@/i18n";
 import { JobConsole, useJob } from "./shared";
 import type { NewSite, NewSiteDefaults, NewSiteTarget } from "./types";
+import { LARAVEL_RUST } from "@/lib/features";
 
 const messages = defineMessages({
   en: {
@@ -243,7 +244,7 @@ const KINDS: { id: Kind; icon: string; brand?: boolean }[] = [
   { id: "wordpress", icon: "wordpress", brand: true },
   { id: "php", icon: "php", brand: true },
   { id: "proxy", icon: "node-js", brand: true },
-  { id: "rust", icon: "gear" },
+  ...(LARAVEL_RUST ? [{ id: "rust" as const, icon: "gear" }] : []),
 ];
 const NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 

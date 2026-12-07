@@ -242,7 +242,13 @@ pub fn new_site_create(options: NewSite, app: AppHandle, state: State<AppState>)
     match o.kind.as_str() {
         "wordpress" | "php" => return create_files_site(o, app, &state),
         "proxy" => return create_proxy_site(o, app, &state),
-        "rust" => return create_rust_site(o, app, &state),
+        "rust" if laravel_cli::ENABLED => return create_rust_site(o, app, &state),
+        "rust" => {
+            return Err(AppError::msg(crate::tr!(
+                "Laravel Rust sites are turned off in this version.",
+                "Situs Laravel Rust dimatikan di versi ini."
+            )))
+        }
         _ => {}
     }
     let target = target(&state, &o.name, &o.parent)?;

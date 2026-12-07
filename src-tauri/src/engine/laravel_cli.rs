@@ -15,6 +15,10 @@ use crate::error::AppResult;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Turned off for users until Laravel for Rust sites are known to work end to end
+/// (a Rust site answered 502). Everything stays in the code; this switch hides it.
+pub const ENABLED: bool = false;
+
 pub const VERSION: &str = "0.5.0";
 pub const DOWNLOAD_MB: u32 = 1;
 /// Where the release is published, for messages.
