@@ -5,30 +5,28 @@ export function Faq() {
   const { t } = usePrefs();
   const [before, after] = t.faq.text.split("GitHub");
   return (
-    <section className="sec" id="faq">
-      <div className="wrap faq">
-        <div>
-          <h2 className="h2">{t.faq.title}</h2>
-          <p className="sec-lead">
-            {before}
-            <a className="link" href={LINKS.issues}>
-              GitHub
-            </a>
-            {after}
-          </p>
-        </div>
-        {/* Every answer is in the page, so search engines and crawlers read all of them. */}
-        <div className="qas">
-          {t.faq.items.map((it, i) => (
-            <details className="qa" key={it.q} open={i === 0}>
-              <summary>
-                {it.q}
-                <i className="fa-solid fa-plus" aria-hidden="true" />
-              </summary>
-              <p>{it.a}</p>
-            </details>
-          ))}
-        </div>
+    <section className="faq" id="faq">
+      <div className="faq-head">
+        <h2 className="md-headline-l">{t.faq.title}</h2>
+        <p className="md-body-l">
+          {before}
+          <a className="link" href={LINKS.issues}>
+            GitHub
+          </a>
+          {after}
+        </p>
+      </div>
+      {/* Every answer is in the page, so search engines and crawlers read all of them. */}
+      <div className="qas">
+        {t.faq.items.map((it, i) => (
+          <details className="qa" key={it.q} open={i === 0}>
+            <summary className="state">
+              <span className="md-title-m">{it.q}</span>
+              <i className="fa-solid fa-plus" aria-hidden="true" />
+            </summary>
+            <p className="md-body-m">{it.a}</p>
+          </details>
+        ))}
       </div>
     </section>
   );

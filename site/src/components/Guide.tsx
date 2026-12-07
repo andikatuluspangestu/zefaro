@@ -63,10 +63,10 @@ export function Guide({ guide }: { guide: GuideData }) {
         <span aria-hidden="true">/</span>
         <span aria-current="page">{guide.label}</span>
       </nav>
-      <h1 className="display">{guide.h1}</h1>
+      <h1>{guide.h1}</h1>
       <p className="lead">{guide.lead}</p>
       <div className="guide-cta">
-        <a className="btn btn-primary" href={LINKS.download}>
+        <a className="btn btn-filled state" href={LINKS.download}>
           <i className="fa-solid fa-download" aria-hidden="true" />
           Unduh Zefaro gratis
         </a>

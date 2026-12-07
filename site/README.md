@@ -37,9 +37,11 @@ both when a new version ships.
 |---|---|
 | `src/copy.ts` | Every word, English and Indonesian. The Indonesian object must match the English one, or the build fails. |
 | `src/prefs.tsx` | Language and theme. Both are remembered, and the theme follows Windows until the visitor picks one. |
-| `src/styles.css` | The whole stylesheet: neutral colour tokens with one indigo accent, light and dark, plus the guide pages. |
+| `src/tokens.css` | The Material 3 colour roles, light and dark, generated from the brand (indigo primary, coral accent) with Google's `@material/material-color-utilities`. |
+| `src/styles.css` | Material 3 type scale, shapes, state layers and window size classes, the sections, and the guide pages. |
+| `DESIGN.md` | The direction (Material 3 on Zefaro's brand, filtered by antislop) and the reason for each decision. |
 | `src/components/` | One file per section of the home page: `Hero`, `Features`, `Included`, `Privacy`, `Install`, `Faq`, with `Header` and `Footer`. `Guide` renders the Indonesian guide pages. |
 | `public/screenshots/` | The app screenshots; the hero shows the light and dark Home page. |
 | `public/og.png` | The link preview. Redraw it with `npm run og` in `../video`. |
 
-The page is static: nothing animates or moves on scroll. Fonts: Geist for everything.
+The page is static: only hover and focus transitions, nothing moves on scroll. Font: Geist.

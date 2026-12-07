@@ -18,7 +18,7 @@ function Page({ route }: { route: Route }) {
         {t.nav.skip}
       </a>
       <Header />
-      <main>
+      <main className="page">
         {route.guide ? (
           <Guide guide={route.guide} />
         ) : (
