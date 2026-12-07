@@ -31,7 +31,7 @@ const en = {
     lead: "Zefaro is a free, open-source local PHP development environment for Windows. Link a project folder and open it at name.test, with PHP, HTTPS, databases and a mail catcher already set up.",
     cta: "Download for Windows",
     source: "View the source",
-    meta: "Version 1.9.1 · Windows 10 and 11 · 3.6 MB",
+    meta: "Version 1.9.2 · Windows 10 and 11 · 3.6 MB",
   },
   win: {
     title: "Zefaro",
@@ -152,12 +152,12 @@ const en = {
     title: "Install Zefaro",
     brandLine: "Yet Another Local Laravel Tools",
     facts: [
-      ["Version", "1.9.1"],
+      ["Version", "1.9.2"],
       ["Size", "3.6 MB"],
       ["System", "Windows 10 or 11, 64-bit"],
       ["License", "MIT"],
     ],
-    cta: "Download Zefaro 1.9.1",
+    cta: "Download Zefaro 1.9.2",
     verify: "SHA-256 and release notes",
     note: 'The installer is not code-signed yet. Windows SmartScreen may say "Windows protected your PC": choose More info, then Run anyway.',
     steps: [
@@ -218,7 +218,7 @@ const id: Copy = {
     lead: "Zefaro adalah alternatif XAMPP dan Laragon yang gratis dan open source untuk Windows, cocok untuk mahasiswa IT yang belajar PHP dan Laravel. Tautkan folder proyek lalu buka di nama.test, dengan PHP, HTTPS, database, dan penangkap email yang sudah siap.",
     cta: "Unduh untuk Windows",
     source: "Lihat kode sumber",
-    meta: "Versi 1.9.1 · Windows 10 dan 11 · 3,6 MB",
+    meta: "Versi 1.9.2 · Windows 10 dan 11 · 3,6 MB",
   },
   win: {
     title: "Zefaro",
@@ -339,12 +339,12 @@ const id: Copy = {
     title: "Instal Zefaro",
     brandLine: "Yet Another Local Laravel Tools",
     facts: [
-      ["Versi", "1.9.1"],
+      ["Versi", "1.9.2"],
       ["Ukuran", "3,6 MB"],
       ["Sistem", "Windows 10 atau 11, 64-bit"],
       ["Lisensi", "MIT"],
     ],
-    cta: "Unduh Zefaro 1.9.1",
+    cta: "Unduh Zefaro 1.9.2",
     verify: "SHA-256 dan catatan rilis",
     note: 'Installer belum ditandatangani kode. Windows SmartScreen mungkin menampilkan "Windows protected your PC": pilih More info, lalu Run anyway.',
     steps: [

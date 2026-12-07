@@ -6,6 +6,8 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-07
+
 ### Changed
 
 - **Laravel for Rust (BETA) is turned off.** A Laravel Rust site answered 502 and the cause is not found yet, so the
@@ -429,6 +431,7 @@ development environment for Windows.
 - Every service listens on `127.0.0.1` only.
 - The installer isn't code-signed yet, so Windows SmartScreen asks you to confirm it.
 
+[1.9.2]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.2
 [1.9.1]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.1
 [1.9.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.0
 [1.8.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.8.0
