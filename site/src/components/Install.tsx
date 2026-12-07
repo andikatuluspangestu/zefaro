@@ -17,7 +17,7 @@ export function Install() {
             </div>
           ))}
         </dl>
-        <a className="btn btn-filled btn-lg state" href={LINKS.download}>
+        <a className="btn btn-inverse btn-xl state" href={LINKS.download}>
           <i className="fa-solid fa-download" aria-hidden="true" />
           {g.cta}
         </a>

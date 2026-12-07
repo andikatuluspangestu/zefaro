@@ -32,6 +32,8 @@ const en = {
     cta: "Download for Windows",
     source: "View the source",
     meta: "Version 1.9.2 · Windows 10 and 11 · 3.6 MB",
+    more: "Other ways to install",
+    menu: { installer: "Download the installer", npx: "Copy the npx command", scoop: "Copy the Scoop commands", notes: "SHA-256 and release notes" },
     shotAlt: "Zefaro's Home page: five sites, the services that are running, and anything that needs attention.",
   },
   features: {
@@ -162,6 +164,8 @@ const id: Copy = {
     cta: "Unduh untuk Windows",
     source: "Lihat kode sumber",
     meta: "Versi 1.9.2 · Windows 10 dan 11 · 3,6 MB",
+    more: "Cara instal lainnya",
+    menu: { installer: "Unduh installer", npx: "Salin perintah npx", scoop: "Salin perintah Scoop", notes: "SHA-256 dan catatan rilis" },
     shotAlt: "Halaman Beranda Zefaro: lima situs, layanan yang berjalan, dan hal yang perlu diperhatikan.",
   },
   features: {
