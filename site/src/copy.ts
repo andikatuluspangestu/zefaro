@@ -29,7 +29,7 @@ export const copy = {
     source: "View the source",
     meta: "Version 1.10.0 · Windows 10 and 11 · 3.6 MB",
     more: "Other ways to install",
-    menu: { installer: "Download the installer", npx: "Copy the npx command", scoop: "Copy the Scoop commands", notes: "SHA-256 and release notes" },
+    menu: { installer: "Download the installer", npx: "Copy the npx command", notes: "SHA-256 and release notes" },
     shotAlt: "Zefaro's Home page: five sites, the services that are running, and anything that needs attention.",
   },
   flow: {
@@ -145,7 +145,6 @@ export const copy = {
     altTitle: "Or from a terminal",
     alt: [
       { label: "npm", cmd: "npx zefaro" },
-      { label: "Scoop", cmd: "scoop bucket add zefaro https://github.com/andikatuluspangestu/scoop-zefaro\nscoop install zefaro/zefaro" },
     ],
     reqsTitle: "Good to know",
     reqs: [

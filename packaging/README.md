@@ -1,7 +1,7 @@
 # Packaging
 
-Zefaro is published to two Windows package managers. Both take the installer from the
-GitHub release and check it against `SHA256SUMS.txt`, so a release must include that file.
+Zefaro is installed from its GitHub release: the installer, or `npx zefaro`, which runs that installer. The
+winget manifests below are kept from an early submission and are not updated each release.
 
 ## winget
 
@@ -21,14 +21,8 @@ wingetcreate update Zefaro.Zefaro --version 1.2.0 `
 Copy the generated manifests into `winget/manifests/` so this folder keeps the latest one,
 and check them with `winget validate --manifest <folder>` first.
 
-## Scoop
+## npm
 
-`scoop-bucket/` is the content of the
-[scoop-zefaro](https://github.com/andikatuluspangestu/scoop-zefaro) bucket repository.
-`bucket/zefaro.json` unpacks the NSIS installer with 7-Zip instead of running it, so a Scoop
-install has no entry in Apps and features. Its uninstaller runs `uninstall-cleanup.ps1` only on
-`scoop uninstall`, not on `scoop update`, so updates keep the PATH entry, DNS rule and
-certificate authority.
-
-The bucket's Excavator workflow updates the manifest once a day from the latest release; run it
-by hand from the Actions tab right after a release.
+`npm/` is the `zefaro` package: `npx zefaro` downloads the installer from the GitHub release, checks it
+against the SHA-256 in `pin.json`, and runs it. See `npm/README.md`. After a release, run
+`npm run pin -- <version>` there, then `npm test` and `npm publish`.

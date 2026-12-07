@@ -41,11 +41,11 @@ Zefaro is an independent project and is not affiliated with Laravel.
 4. In Zefaro, open **Services**, install PHP, click **Start all** and set up the DNS
    rule. Home shows what's left to do. Then link a folder on **Sites**.
 
-Or install it with [Scoop](https://scoop.sh), which also keeps it updated with `scoop update zefaro`:
+Or, with Node.js 18 or later, one command downloads the installer, checks it against a SHA-256 that ships
+inside the package, and runs it:
 
 ```powershell
-scoop bucket add zefaro https://github.com/andikatuluspangestu/scoop-zefaro
-scoop install zefaro/zefaro
+npx zefaro
 ```
 
 You need Windows 10 or 11 (64-bit). Installing takes no administrator rights, and

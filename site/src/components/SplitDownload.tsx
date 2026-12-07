@@ -44,7 +44,6 @@ export function SplitDownload({ size = "lg" }: { size?: "lg" | "xl" }) {
             {t.hero.menu.installer}
           </a>
           <CopyItem label={t.hero.menu.npx} text={get.alt[0].cmd} />
-          <CopyItem label={t.hero.menu.scoop} text={get.alt[1].cmd} />
           <a className="state" href={LINKS.download}>
             {t.hero.menu.notes}
           </a>

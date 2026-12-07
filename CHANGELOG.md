@@ -6,6 +6,11 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- **Scoop.** The Scoop bucket is no longer maintained. Install with the installer from the release page, or with
+  `npx zefaro`.
+
 ## [1.10.0] - 2026-12-08
 
 ### Added
