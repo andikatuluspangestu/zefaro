@@ -1,5 +1,5 @@
 {
-    "version": "1.9.1",
+    "version": "1.9.2",
     "description": "Free, open-source local PHP and Laravel development environment for Windows, an alternative to XAMPP and Laragon.",
     "homepage": "https://zefaro.pages.dev",
     "license": "MIT",
@@ -10,8 +10,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/andikatuluspangestu/zefaro/releases/download/v1.9.1/Zefaro_1.9.1_x64-setup.exe#/dl.7z",
-            "hash": "c741fae4dd05debff843ea75a1db7390249fe4f6d875673593e1da1b3ba5dc98"
+            "url": "https://github.com/andikatuluspangestu/zefaro/releases/download/v1.9.2/Zefaro_1.9.2_x64-setup.exe#/dl.7z",
+            "hash": "c8468080b3a1e25a5f88ab7671411775e695d877998d8075e64b1c18f7a40e98"
         }
     },
     "pre_install": "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\`$TEMP\", \"$dir\\uninstall.exe\" -Recurse -Force -ErrorAction SilentlyContinue",

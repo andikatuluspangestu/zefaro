@@ -1,8 +1,16 @@
 {
   "name": "zefaro",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "Install Zefaro, a free local PHP and Laravel development environment for Windows (an alternative to XAMPP and Laragon).",
-  "keywords": ["zefaro", "php", "laravel", "xampp", "laragon", "windows", "installer"],
+  "keywords": [
+    "zefaro",
+    "php",
+    "laravel",
+    "xampp",
+    "laragon",
+    "windows",
+    "installer"
+  ],
   "homepage": "https://zefaro.pages.dev",
   "repository": {
     "type": "git",
@@ -11,11 +19,25 @@
   },
   "bugs": "https://github.com/andikatuluspangestu/zefaro/issues",
   "license": "MIT",
-  "bin": { "zefaro": "bin/zefaro.js" },
-  "files": ["bin", "lib", "pin.json", "README.md", "LICENSE"],
-  "os": ["win32"],
-  "cpu": ["x64"],
-  "engines": { "node": ">=18" },
+  "bin": {
+    "zefaro": "bin/zefaro.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "pin.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test test/",
     "pin": "node scripts/pin.js"
