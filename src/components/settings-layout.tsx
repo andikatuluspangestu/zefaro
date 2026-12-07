@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Accordion,
   AccordionContent,
@@ -20,7 +21,9 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemGroup,
   ItemMedia,
+  ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
@@ -112,13 +115,16 @@ export function SettingGroup({
         <h3 className="text-sm font-semibold">{title}</h3>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
-      <div className="flex flex-col gap-0.5">
-        {children.map((c, i) => (
-          <div key={i} className="overflow-hidden rounded-[4px] bg-card ring-1 ring-border first:rounded-t-2xl last:rounded-b-2xl">
-            {c}
-          </div>
-        ))}
-      </div>
+      <Card className="gap-0 overflow-hidden py-0">
+        <ItemGroup>
+          {children.map((c, i) => (
+            <div key={i}>
+              {i > 0 && <ItemSeparator className="my-0" />}
+              {c}
+            </div>
+          ))}
+        </ItemGroup>
+      </Card>
     </section>
   );
 }
