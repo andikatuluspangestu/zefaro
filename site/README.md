@@ -1,7 +1,7 @@
 # Zefaro website
 
-The landing page for Zefaro, published at [zefaro.pages.dev](https://zefaro.pages.dev). React 19,
-Vite and Framer Motion, in English and Bahasa Indonesia, with a light and a dark theme.
+The landing page for Zefaro, published at [zefaro.pages.dev](https://zefaro.pages.dev). React 19
+and Vite, in English and Bahasa Indonesia, with a light and a dark theme.
 
 ```bash
 npm install
@@ -37,15 +37,9 @@ both when a new version ships.
 |---|---|
 | `src/copy.ts` | Every word, English and Indonesian. The Indonesian object must match the English one, or the build fails. |
 | `src/prefs.tsx` | Language and theme. Both are remembered, and the theme follows Windows until the visitor picks one. |
-| `src/styles.css` | The app's own colour tokens, so the app window on the page is made of the app's colours. |
-| `src/components/Story.tsx` | The pinned scroll story: link a folder, open the address, HTTPS, the site's page. Scroll position is the playhead. |
-| `src/components/Tools.tsx` | The horizontal gallery of the seven site tools, pinned while you scroll down. |
-| `src/components/Flow.tsx` | The request path, with a packet that travels it as you scroll. |
-| `src/components/AppWindow.tsx` | The Services page in the hero. It plays one start-up, with a Replay button. |
+| `src/styles.css` | The whole stylesheet: neutral colour tokens with one indigo accent, light and dark, plus the guide pages. |
+| `src/components/` | One file per section of the home page: `Hero`, `Features`, `Included`, `Privacy`, `Install`, `Faq`, with `Header` and `Footer`. `Guide` renders the Indonesian guide pages. |
+| `public/screenshots/` | The app screenshots; the hero shows the light and dark Home page. |
 | `public/og.png` | The link preview. Redraw it with `npm run og` in `../video`. |
 
-Motion: words rise out of masks, the hero window tilts toward the pointer, buttons lean toward it,
-and the story, gallery, request path, marquee and no-list play in step with your scroll. Nothing loops
-by itself. Smooth scrolling is Lenis. Movement follows the system's reduced-motion setting, and the
-play or pause button in the header overrides it (saved in `localStorage`); with motion off the story
-and gallery are plain lists. Fonts: Bricolage Grotesque for display, Geist for text.
+The page is static: nothing animates or moves on scroll. Fonts: Geist for everything.
