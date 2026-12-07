@@ -6,6 +6,15 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Material 3 Expressive.** The interface moves to Material 3 Expressive at a compact density, on the
+  brand palette: Material colour roles with tonal surfaces, a 4 to 28 px corner scale with no pills,
+  state layers on every control, headings in Roboto Flex, and Material's spring motion (buttons
+  square off on press, the selected menu item changes shape, the switch thumb grows, menus and
+  dialogs spring open). The open page in the sidebar takes the secondary container, settings rows
+  are a segmented list, and toasts are snackbars. Reduced motion turns every animation off.
+
 ## [1.9.2] - 2026-12-07
 
 ### Changed

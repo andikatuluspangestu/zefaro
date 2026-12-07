@@ -57,13 +57,13 @@ const FOOTER: NavItem[] = [
   { id: "settings", icon: "gear" },
 ];
 
-// Inactive items are muted and come forward on hover. The open page gets a light
-// indigo fill and an indigo icon; its text stays the foreground colour, because
-// indigo text on that fill is 4.4:1, under AA.
+// Inactive items are muted and come forward on hover (a state layer, not a fill). The open page
+// takes the secondary container with its own text colour (7.2:1), the emphasized weight, and a
+// squarer corner: a selected item changes shape as well as colour.
 const ITEM =
-  "h-9 gap-2.5 rounded-lg px-2.5 text-muted-foreground hover:text-sidebar-foreground [&>i]:text-muted-foreground hover:[&>i]:text-sidebar-foreground " +
-  "data-active:bg-primary/10 data-active:text-sidebar-foreground data-active:hover:bg-primary/10 data-active:[&>i]:text-sidebar-primary " +
-  "dark:data-active:bg-primary/20 dark:data-active:hover:bg-primary/20";
+  "state h-9 gap-2.5 rounded-lg px-2.5 text-muted-foreground hover:bg-transparent hover:text-sidebar-foreground [&>i]:text-muted-foreground hover:[&>i]:text-sidebar-foreground " +
+  "[transition-property:width,height,padding,border-radius,background-color,color] " +
+  "data-active:rounded-md data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:[&>i]:text-sidebar-accent-foreground";
 
 export function AppSidebar({
   active,

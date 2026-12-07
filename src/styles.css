@@ -2,11 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/roboto-flex/wdth.css";
+@import "./m3-tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    /* Large type (page and dialog titles) uses Roboto Flex, whose width axis carries the emphasized
+       styles; text stays in Geist. */
+    --font-heading: 'Roboto Flex Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
     --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -50,22 +54,58 @@
     --color-brand-pink: var(--brand-pink);
     --color-brand-violet: var(--brand-violet);
     --color-brand-indigo: var(--brand-indigo);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    /* Material 3 roles that shadcn has no name for: the tonal surfaces and the containers. */
+    --color-surface: var(--md-sys-color-surface);
+    --color-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
+    --color-surface-container-low: var(--md-sys-color-surface-container-low);
+    --color-surface-container: var(--md-sys-color-surface-container);
+    --color-surface-container-high: var(--md-sys-color-surface-container-high);
+    --color-surface-container-highest: var(--md-sys-color-surface-container-highest);
+    --color-on-surface: var(--md-sys-color-on-surface);
+    --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+    --color-outline: var(--md-sys-color-outline);
+    --color-outline-variant: var(--md-sys-color-outline-variant);
+    --color-primary-container: var(--md-sys-color-primary-container);
+    --color-on-primary-container: var(--md-sys-color-on-primary-container);
+    --color-secondary-container: var(--md-sys-color-secondary-container);
+    --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+    --color-tertiary-container: var(--md-sys-color-tertiary-container);
+    --color-on-tertiary-container: var(--md-sys-color-on-tertiary-container);
+    --color-inverse-surface: var(--md-sys-color-inverse-surface);
+    --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
+    /* Shape: the Material 3 corner scale (4, 8, 12, 16, 20, 28). The existing rounded-md, -lg and
+       -xl classes land on 8, 12 and 16. Nothing is a pill except switches and dots. */
+    /* Every Tailwind transition-* utility uses Material's fast effects spring by default. */
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.31, 0.94, 0.34, 1);
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-3xl: 28px;
+    --radius-4xl: 28px;
+    /* Motion: Material's springs as the curves it publishes for the web. Spatial springs move or
+       reshape things, effects springs fade colour and opacity. */
+    --ease-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+    --ease-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+    --ease-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
+    --ease-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
 }
 
 /*
   Zefaro's palette: coral #FF6082, pink #FFE4F6, violet #B26CFF, indigo #705EFF.
-  Neutrals lean towards violet so the brand colours sit on them naturally.
+  The interface runs on Material 3 colour roles (m3-tokens.css, generated from the brand: indigo
+  primary, violet secondary, coral tertiary, neutrals tinted towards pink). The shadcn token names
+  stay, and each now points at a role: background is surface, card the lowest container on light and
+  the low container on dark, muted the container, muted-foreground on-surface-variant, secondary and
+  accent the secondary container, border outline-variant, input outline, popover a high container.
+  The primary button keeps its own indigo so white on it stays 5.0:1 on light and 4.7:1 on dark.
 
-  Contrast (WCAG): light theme text 16:1, muted text 6.6:1, white on the primary button
-  5.0:1. Dark theme text 17:1, muted text 8:1, white on the primary button 4.7:1. Indigo is
-  only ever a fill on the dark theme; accent text there is violet (5.9:1) or coral (6.6:1).
+  Contrast (WCAG), text pairs: on-surface on surface 16.3:1 light, 14.3:1 dark; muted-foreground on
+  muted 8.1:1 light, 9.6:1 dark; on-secondary-container on secondary-container 7.2:1 both themes.
+  Control edges (outline on surface) 4.3:1 light, 5.8:1 dark. Indigo is only ever a fill on the dark
+  theme; accent text there is violet (5.9:1) or coral (6.6:1).
 */
 :root {
     --brand-coral: #ff6082;
@@ -74,23 +114,23 @@
     --brand-indigo: #705eff;
     --brand-gradient: linear-gradient(135deg, #ff6082 0%, #b26cff 55%, #705eff 100%);
 
-    --background: oklch(0.985 0.012 340);
-    --foreground: oklch(0.225 0.055 282);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.225 0.055 282);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.225 0.055 282);
+    --background: var(--md-sys-color-surface);
+    --foreground: var(--md-sys-color-on-surface);
+    --card: var(--md-sys-color-surface-container-lowest);
+    --card-foreground: var(--md-sys-color-on-surface);
+    --popover: var(--md-sys-color-surface-container-high);
+    --popover-foreground: var(--md-sys-color-on-surface);
     --primary: oklch(0.56 0.215 277);
     --primary-foreground: oklch(0.99 0.005 330);
-    --secondary: oklch(0.946 0.038 338);
-    --secondary-foreground: oklch(0.3 0.07 285);
-    --muted: oklch(0.968 0.022 338);
-    --muted-foreground: oklch(0.47 0.05 290);
-    --accent: oklch(0.946 0.038 338);
-    --accent-foreground: oklch(0.3 0.07 285);
+    --secondary: var(--md-sys-color-secondary-container);
+    --secondary-foreground: var(--md-sys-color-on-secondary-container);
+    --muted: var(--md-sys-color-surface-container);
+    --muted-foreground: var(--md-sys-color-on-surface-variant);
+    --accent: var(--md-sys-color-secondary-container);
+    --accent-foreground: var(--md-sys-color-on-secondary-container);
     --destructive: oklch(0.54 0.215 25);
-    --border: oklch(0.9 0.035 320);
-    --input: oklch(0.88 0.04 320);
+    --border: var(--md-sys-color-outline-variant);
+    --input: var(--md-sys-color-outline);
     /* An off switch on a white card: 3.7:1 against the card and its white thumb (--input is 1.5:1). */
     --switch-off: oklch(0.62 0.05 300);
     --ring: oklch(0.673 0.213 303);
@@ -104,53 +144,28 @@
     --chart-5: oklch(0.45 0.15 285);
     --radius: 0.75rem;
     /* White like the cards; the tinted page sits beside it. */
-    --sidebar: oklch(1 0 0);
-    --sidebar-foreground: oklch(0.225 0.055 282);
+    --sidebar: var(--md-sys-color-surface-container-lowest);
+    --sidebar-foreground: var(--md-sys-color-on-surface);
     --sidebar-primary: oklch(0.56 0.215 277);
     --sidebar-primary-foreground: oklch(0.99 0.005 330);
-    --sidebar-accent: oklch(0.93 0.05 330);
-    --sidebar-accent-foreground: oklch(0.25 0.07 285);
-    --sidebar-border: oklch(0.9 0.035 320);
+    --sidebar-accent: var(--md-sys-color-secondary-container);
+    --sidebar-accent-foreground: var(--md-sys-color-on-secondary-container);
+    --sidebar-border: var(--md-sys-color-outline-variant);
     --sidebar-ring: oklch(0.673 0.213 303);
     color-scheme: light;
 }
 
 .dark {
-    --background: oklch(0.175 0.03 290);
-    --foreground: oklch(0.965 0.014 335);
-    --card: oklch(0.215 0.034 290);
-    --card-foreground: oklch(0.965 0.014 335);
-    --popover: oklch(0.235 0.036 290);
-    --popover-foreground: oklch(0.965 0.014 335);
+    --card: var(--md-sys-color-surface-container-low);
     --primary: oklch(0.575 0.215 279);
-    --primary-foreground: oklch(0.99 0.005 330);
-    --secondary: oklch(0.285 0.045 290);
-    --secondary-foreground: oklch(0.965 0.014 335);
-    --muted: oklch(0.265 0.04 290);
-    --muted-foreground: oklch(0.745 0.04 300);
-    --accent: oklch(0.3 0.05 295);
-    --accent-foreground: oklch(0.965 0.014 335);
     --destructive: oklch(0.72 0.19 25);
-    --border: oklch(0.946 0.038 338 / 11%);
-    --input: oklch(0.946 0.038 338 / 16%);
     --switch-off: oklch(0.946 0.038 338 / 13%);
-    --ring: oklch(0.673 0.213 303);
     --success: oklch(0.8 0.16 160);
     --warning: oklch(0.83 0.15 82);
     --info: oklch(0.673 0.213 303);
-    --chart-1: oklch(0.703 0.194 11);
-    --chart-2: oklch(0.673 0.213 303);
-    --chart-3: oklch(0.592 0.229 282);
     --chart-4: oklch(0.946 0.038 338);
-    --chart-5: oklch(0.45 0.15 285);
-    --sidebar: oklch(0.195 0.032 290);
-    --sidebar-foreground: oklch(0.965 0.014 335);
+    --sidebar: var(--md-sys-color-surface-container-low);
     --sidebar-primary: oklch(0.673 0.213 303);
-    --sidebar-primary-foreground: oklch(0.99 0.005 330);
-    --sidebar-accent: oklch(0.28 0.05 295);
-    --sidebar-accent-foreground: oklch(0.965 0.014 335);
-    --sidebar-border: oklch(0.946 0.038 338 / 11%);
-    --sidebar-ring: oklch(0.673 0.213 303);
     color-scheme: dark;
 }
 
@@ -165,10 +180,60 @@
   html {
     @apply font-sans;
     }
-  /* Headings sit a little tighter than body text. */
+  /* Headings use the brand typeface, a little wider and tighter than text. */
   h1, h2, h3 {
+    font-family: var(--font-heading);
+    font-stretch: 104%;
     letter-spacing: -0.02em;
     }
+  /* Anything that can be clicked shows it (the Tailwind reset leaves buttons with the arrow). */
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, label[for], select:not(:disabled) {
+    cursor: pointer;
+    }
+}
+
+/* State layer: 8% of the content colour on hover, 10% on focus and press. Put `state` on any
+   control; it needs a rounded corner of its own to match. */
+@utility state {
+    position: relative;
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: currentColor;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms var(--ease-effects-fast);
+    }
+    &:hover::after { opacity: 0.08; }
+    &:focus-visible::after, &:active::after { opacity: 0.1; }
+    &:disabled::after, &[aria-disabled="true"]::after { opacity: 0; }
+}
+
+/* Controls that change shape on press: the corner radius takes the fast spatial spring, colours
+   the fast effects spring. */
+@utility morph {
+    transition: border-radius 350ms cubic-bezier(0.42, 1.67, 0.21, 0.9), background-color 150ms cubic-bezier(0.31, 0.94, 0.34, 1), color 150ms cubic-bezier(0.31, 0.94, 0.34, 1), border-color 150ms cubic-bezier(0.31, 0.94, 0.34, 1), box-shadow 150ms cubic-bezier(0.31, 0.94, 0.34, 1), opacity 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
+}
+
+/* Spring transitions: motion-spatial for things that move or change shape, motion-effects for
+   colour and opacity. */
+@utility motion-spatial-fast {
+    transition-duration: 350ms;
+    transition-timing-function: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+}
+@utility motion-spatial {
+    transition-duration: 500ms;
+    transition-timing-function: cubic-bezier(0.38, 1.21, 0.22, 1);
+}
+@utility motion-effects-fast {
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.31, 0.94, 0.34, 1);
+}
+@utility motion-effects {
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.34, 0.8, 0.34, 1);
 }
 
 /* The brand gradient: the active menu mark, progress bars and the wordmark. Never
@@ -192,7 +257,15 @@
 .zefaro-indeterminate {
     animation: zefaro-indeterminate 1.2s ease-in-out infinite;
 }
+
+/* Reduced motion: no transitions or animations anywhere. Windows "Show animations" off sets this. */
 @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
     .zefaro-indeterminate {
         animation: none;
         left: 0;

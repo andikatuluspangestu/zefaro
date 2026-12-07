@@ -284,9 +284,10 @@ export function HomePage({ onNavigate }: { onNavigate: (page: PageId, intent?: I
       </div>
 
       {showSetup && (
-        <Card className="mt-4">
+        // The one hero moment on Home: the strongest container, the emphasized title.
+        <Card className="mt-4 bg-primary-container text-on-primary-container ring-0">
           <CardHeader>
-            <CardTitle>{t.setup.title}</CardTitle>
+            <CardTitle className="text-xl font-bold">{t.setup.title}</CardTitle>
             <CardDescription>{t.setup.description}</CardDescription>
           </CardHeader>
           <CardContent>
