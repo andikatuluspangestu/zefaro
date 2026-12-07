@@ -1,6 +1,6 @@
 {
   "name": "zefaro",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "description": "Install Zefaro, a free local PHP and Laravel development environment for Windows (an alternative to XAMPP and Laragon).",
   "keywords": [
     "zefaro",
