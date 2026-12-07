@@ -6,6 +6,13 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Terminal panel.** Ctrl+` (or the terminal button in the top bar) shows the terminal as a panel along the
+  bottom of any page, so you can keep using it while you work elsewhere in Zefaro. Drag its top edge to resize it,
+  or open it as a page. The same terminals live in the panel and on the Terminal page, and "Open in Terminal"
+  from a site now opens the panel instead of leaving the page.
+
 ### Changed
 
 - **Reduced motion.** With Windows "Show animations" off, Zefaro plays no transitions or animations. Buttons

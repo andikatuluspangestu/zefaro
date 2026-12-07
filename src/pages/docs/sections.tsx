@@ -754,6 +754,7 @@ export const SECTIONS: DocSection[] = [
             ["Ctrl+C", "Copies the selection. With nothing selected, it stops the running command."],
             ["Ctrl+V, right-click", "Pastes. Right-click copies instead when text is selected."],
             ["Ctrl+F", "Finds text in the output. Enter goes to the next match, Shift+Enter to the previous one."],
+            ["Ctrl+`", "Shows or hides the terminal as a panel along the bottom of any page, so you can keep using it while you work elsewhere in Zefaro. The terminal button in the top bar does the same. Drag the panel's top edge (or focus it and press the arrow keys) to resize it; the button at the end of its toolbar opens it as a page. \"Open in Terminal\" from a site opens the panel too."],
             ["Links", "Ctrl+click an http or https address to open it in your browser."],
           ]}
         />

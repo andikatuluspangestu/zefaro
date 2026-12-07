@@ -717,6 +717,7 @@ export const SECTIONS_ID: DocSection[] = [
             ["Ctrl+C", "Menyalin teks yang dipilih. Tanpa pilihan, menghentikan perintah yang sedang berjalan."],
             ["Ctrl+V, klik kanan", "Menempel. Klik kanan menyalin bila ada teks yang dipilih."],
             ["Ctrl+F", "Mencari teks di output. Enter ke hasil berikutnya, Shift+Enter ke hasil sebelumnya."],
+            ["Ctrl+`", "Menampilkan atau menyembunyikan terminal sebagai panel di bawah halaman mana pun, jadi Anda tetap bisa memakainya saat bekerja di bagian lain Zefaro. Tombol terminal di bilah atas melakukan hal yang sama. Seret tepi atas panel (atau fokuskan lalu tekan tombol panah) untuk mengubah tingginya; tombol di ujung toolbar-nya membukanya sebagai halaman. \"Buka di Terminal\" dari sebuah situs juga membuka panel ini."],
             ["Tautan", "Ctrl+klik alamat http atau https untuk membukanya di browser."],
           ]}
         />

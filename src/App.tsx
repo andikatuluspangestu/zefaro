@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { Icon } from "@/components/icon";
 import { StatusDot } from "@/components/status-dot";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -30,6 +31,7 @@ import { LANG_SETTINGS, LangProvider, cacheSetting, cachedSetting, resolveLang, 
 import { common } from "@/i18n/common";
 import { toast } from "sonner";
 import { onTerminalRequest, type TerminalRequest } from "@/lib/terminal-request";
+import { DockHandle, cachedDockHeight, clampDock, dockMessages } from "@/components/terminal-dock";
 
 export type PageId =
   | "home"
@@ -85,20 +87,43 @@ export default function App() {
 function Shell() {
   const t = useT(common);
   const [page, setPage] = useState<PageId>("home");
+  const d = useT(dockMessages);
   const [terminalOpened, setTerminalOpened] = useState(false);
+  /** The terminal as a panel along the bottom of any page other than Terminal. */
+  const [dockOpen, setDockOpen] = useState(false);
+  const [dockHeight, setDockHeight] = useState(cachedDockHeight);
   useEffect(() => {
-    if (page === "terminal") setTerminalOpened(true);
-  }, [page]);
+    if (page === "terminal" || dockOpen) setTerminalOpened(true);
+  }, [page, dockOpen]);
   /** The last "open in Terminal" from a site page or the Artisan tab. */
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
+  // "Open in Terminal" opens the dock, so the page you are on stays in front.
   useEffect(
     () =>
       onTerminalRequest((r) => {
         setTerminalRequest(r);
-        setPage("terminal");
+        setDockOpen(true);
       }),
     [],
   );
+  // Ctrl+` shows or hides the dock, also while a terminal has the focus (so in the capture phase).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && e.key === "`") {
+        e.preventDefault();
+        e.stopPropagation();
+        setDockOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  // A window made smaller keeps the dock inside it.
+  useEffect(() => {
+    const onResize = () => setDockHeight((h) => clampDock(h));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const [intent, setIntent] = useState<Intent | null>(null);
   const go = useCallback((id: PageId, next?: Intent) => {
     setIntent(next ?? null);
@@ -237,6 +262,22 @@ function Shell() {
               <Badge variant="secondary" className="font-mono">
                 *.{info?.tld ?? "test"}
               </Badge>
+              {page !== "terminal" && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={dockOpen ? "secondary" : "ghost"}
+                      size="icon-sm"
+                      aria-label={dockOpen ? d.hide : d.show}
+                      aria-pressed={dockOpen}
+                      onClick={() => setDockOpen((open) => !open)}
+                    >
+                      <Icon name="terminal" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{dockOpen ? d.hide : d.show}</TooltipContent>
+                </Tooltip>
+              )}
             </div>
           </header>
           {/* SidebarInset is already the page's <main>; this is just its scroll area. */}
@@ -255,11 +296,23 @@ function Shell() {
               {page === "about" && <AboutPage info={info} onNavigate={go} />}
             </div>
           </div>
-          {/* The Terminal fills the area and, once opened, stays mounted (hidden on
-              other pages) so each terminal keeps its screen and scrollback. */}
+          {/* The Terminal fills the area on its own page; on any other page it is the dock along the
+              bottom, or hidden. Once opened it stays mounted in the same place in the tree, so each
+              terminal keeps its screen and scrollback whichever way it is shown. */}
           {terminalOpened && (
-            <div className={cn("min-h-0 flex-1", page !== "terminal" && "hidden")}>
-              <TerminalPage visible={page === "terminal"} request={terminalRequest} />
+            <div
+              className={cn(
+                page === "terminal" ? "min-h-0 flex-1" : dockOpen ? "relative shrink-0 border-t bg-background" : "hidden"
+              )}
+              style={page !== "terminal" && dockOpen ? { height: dockHeight } : undefined}
+            >
+              {page !== "terminal" && dockOpen && <DockHandle height={dockHeight} onChange={setDockHeight} label={d.resize} />}
+              <TerminalPage
+                visible={page === "terminal" || dockOpen}
+                request={terminalRequest}
+                onExpand={page !== "terminal" && dockOpen ? () => { setDockOpen(false); setPage("terminal"); } : undefined}
+                onClose={page !== "terminal" && dockOpen ? () => setDockOpen(false) : undefined}
+              />
             </div>
           )}
         </SidebarInset>

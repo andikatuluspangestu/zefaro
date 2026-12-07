@@ -25,6 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useTheme, type Theme } from "@/theme";
 import { defineMessages, useT } from "@/i18n";
 import type { TerminalRequest } from "@/lib/terminal-request";
+import { dockMessages } from "@/components/terminal-dock";
 
 const messages = defineMessages({
   en: {
@@ -290,14 +291,26 @@ function TerminalView({
   );
 }
 
-/** The Terminal page. `visible` is false while another page is open: the page
- * stays mounted then, so every terminal keeps its screen. */
+/** The Terminal page. `visible` is false while it is not on screen: it stays mounted then, so every
+ * terminal keeps its screen. In the dock along the bottom of another page, `onExpand` opens it as a
+ * page and `onClose` hides the dock. */
 /** The last site request this page acted on. Kept outside the component, so a
  * remount (a hot reload in development) doesn't open the same terminal again. */
 let lastHandledRequest = 0;
 
-export function TerminalPage({ visible, request = null }: { visible: boolean; request?: TerminalRequest | null }) {
+export function TerminalPage({
+  visible,
+  request = null,
+  onExpand,
+  onClose,
+}: {
+  visible: boolean;
+  request?: TerminalRequest | null;
+  onExpand?: () => void;
+  onClose?: () => void;
+}) {
   const t = useT(messages);
+  const d = useT(dockMessages);
   const { theme } = useTheme();
   const [tabs, setTabs] = useState<TerminalInfo[] | null>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -529,6 +542,9 @@ export function TerminalPage({ visible, request = null }: { visible: boolean; re
           {fontSize}
         </span>
         {iconButton(t.larger, "plus", () => step(1), fontSize === FONT_SIZES[FONT_SIZES.length - 1])}
+        {(onExpand || onClose) && <span aria-hidden className="mx-1 h-4 w-px bg-border" />}
+        {onExpand && iconButton(d.expand, "expand", onExpand)}
+        {onClose && iconButton(d.close, "chevron-down", onClose)}
       </div>
 
       <div className="relative min-h-0 flex-1 bg-card">
