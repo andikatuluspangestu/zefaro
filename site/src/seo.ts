@@ -5,7 +5,7 @@
 import { copy, LINKS, REPO } from "./copy";
 
 export const SITE = "https://zefaro.pages.dev";
-export const VERSION = "1.9.2";
+export const VERSION = "1.10.0";
 export const FILE_SIZE = "3.6 MB";
 
 /** App screenshots in public/screenshots (sample data), for schema.org and directory listings. */

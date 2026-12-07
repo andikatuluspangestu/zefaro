@@ -27,7 +27,7 @@ export const copy = {
     lead: "Zefaro is a free, open-source local PHP development environment for Windows. Link a project folder and open it at name.test, with PHP, HTTPS, databases and a mail catcher already set up.",
     cta: "Download for Windows",
     source: "View the source",
-    meta: "Version 1.9.2 · Windows 10 and 11 · 3.6 MB",
+    meta: "Version 1.10.0 · Windows 10 and 11 · 3.6 MB",
     more: "Other ways to install",
     menu: { installer: "Download the installer", npx: "Copy the npx command", scoop: "Copy the Scoop commands", notes: "SHA-256 and release notes" },
     shotAlt: "Zefaro's Home page: five sites, the services that are running, and anything that needs attention.",
@@ -128,12 +128,12 @@ export const copy = {
     title: "Install Zefaro",
     brandLine: "Yet Another Local Laravel Tools",
     facts: [
-      ["Version", "1.9.2"],
+      ["Version", "1.10.0"],
       ["Size", "3.6 MB"],
       ["System", "Windows 10 or 11, 64-bit"],
       ["License", "MIT"],
     ],
-    cta: "Download Zefaro 1.9.2",
+    cta: "Download Zefaro 1.10.0",
     verify: "SHA-256 and release notes",
     note: 'The installer is not code-signed yet. Windows SmartScreen may say "Windows protected your PC": choose More info, then Run anyway.',
     steps: [

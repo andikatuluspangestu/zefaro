@@ -6,6 +6,8 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-08
+
 ### Added
 
 - **Terminal panel.** Ctrl+` (or the terminal button in the top bar) shows the terminal as a panel along the
@@ -443,6 +445,7 @@ development environment for Windows.
 - Every service listens on `127.0.0.1` only.
 - The installer isn't code-signed yet, so Windows SmartScreen asks you to confirm it.
 
+[1.10.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.10.0
 [1.9.2]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.2
 [1.9.1]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.1
 [1.9.0]: https://github.com/andikatuluspangestu/zefaro/releases/tag/v1.9.0
