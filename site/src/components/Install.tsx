@@ -1,13 +1,15 @@
 import { LINKS } from "../copy";
 import { usePrefs } from "../prefs";
 import { CopyButton } from "./CopyButton";
+import { Reveal } from "./Reveal";
 
+/** The download in one card, with the steps beside it. */
 export function Install() {
   const { t } = usePrefs();
   const g = t.get;
   return (
     <section className="install" id="install">
-      <div className="install-main">
+      <Reveal className="install-main">
         <h2 className="md-headline-l">{g.title}</h2>
         <dl className="facts">
           {g.facts.map(([k, v]) => (
@@ -17,7 +19,7 @@ export function Install() {
             </div>
           ))}
         </dl>
-        <a className="btn btn-inverse btn-xl state" href={LINKS.download}>
+        <a className="btn btn-filled btn-xl state" href={LINKS.download}>
           <i className="fa-solid fa-download" aria-hidden="true" />
           {g.cta}
         </a>
@@ -38,8 +40,8 @@ export function Install() {
             <CopyButton text={a.cmd} />
           </div>
         ))}
-      </div>
-      <div className="install-side">
+      </Reveal>
+      <Reveal className="install-side" delay={120}>
         <ol className="steps">
           {g.steps.map((s, i) => (
             <li key={s.title}>
@@ -56,7 +58,7 @@ export function Install() {
             <li key={r}>{r}</li>
           ))}
         </ul>
-      </div>
+      </Reveal>
     </section>
   );
 }

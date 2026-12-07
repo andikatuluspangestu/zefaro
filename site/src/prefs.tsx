@@ -1,17 +1,11 @@
-// Language and theme. The language comes from the URL (/ is English, /id/ Indonesian), so each
-// has its own address for search engines; switching goes to the other address. The theme is
-// remembered in localStorage and applied from index.html before the first paint; it follows
-// Windows until the visitor picks one. Everything here also runs at build time, where there
-// is no window, to prerender each page.
+// The theme. It is remembered in localStorage and applied from index.html before the first paint;
+// it follows Windows until the visitor picks one. This also runs at build time, where there is no
+// window, to prerender the page.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { copy, type Copy } from "./copy";
-import { homePath, type Lang } from "./seo";
 
-export type { Lang };
 const browser = typeof window !== "undefined";
-
-const LANG_KEY = "zefaro-site.lang";
 const THEME_KEY = "zefaro-site.theme";
 
 const store = {
@@ -39,25 +33,15 @@ function initialDark(): boolean {
 }
 
 type Prefs = {
-  lang: Lang;
-  /** The page's own path, e.g. "/id/alternatif-xampp/". */
-  path: string;
-  /** This language's home page. */
-  home: string;
   t: Copy;
-  toggleLang: () => void;
   dark: boolean;
   toggleTheme: () => void;
 };
 const Ctx = createContext<Prefs | null>(null);
 
-export function PrefsProvider({ lang, path, children }: { lang: Lang; path: string; children: ReactNode }) {
+export function PrefsProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState<boolean>(initialDark);
   const [chosen, setChosen] = useState<boolean>(() => store.get(THEME_KEY) !== null);
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    store.set(LANG_KEY, lang);
-  }, [lang]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -73,13 +57,6 @@ export function PrefsProvider({ lang, path, children }: { lang: Lang; path: stri
     return () => query.removeEventListener("change", follow);
   }, [chosen]);
 
-  // The other language lives at another address. Guides are Indonesian only, so from one
-  // the switch goes to the English home page.
-  const toggleLang = useCallback(() => {
-    const next: Lang = lang === "en" ? "id" : "en";
-    store.set(LANG_KEY, next);
-    window.location.assign(homePath(next));
-  }, [lang]);
   const toggleTheme = useCallback(() => {
     const next = !dark;
     setDark(next);
@@ -87,10 +64,7 @@ export function PrefsProvider({ lang, path, children }: { lang: Lang; path: stri
     store.set(THEME_KEY, next ? "dark" : "light");
   }, [dark]);
 
-  const value = useMemo(
-    () => ({ lang, path, home: homePath(lang), t: copy[lang], toggleLang, dark, toggleTheme }),
-    [lang, path, dark, toggleLang, toggleTheme],
-  );
+  const value = useMemo(() => ({ t: copy, dark, toggleTheme }), [dark, toggleTheme]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

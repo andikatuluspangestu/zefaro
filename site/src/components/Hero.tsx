@@ -1,8 +1,9 @@
 import { LINKS } from "../copy";
 import { usePrefs } from "../prefs";
+import { FlowGraphic } from "./FlowGraphic";
 import { SplitDownload } from "./SplitDownload";
 
-/** Hero moment: emphasized display type with one word in color, a split button, and a screenshot that runs off the edge. */
+/** The words, and the request path drawn as it runs. */
 export function Hero() {
   const { t } = usePrefs();
   const [before, after] = t.hero.title.split("Laravel");
@@ -24,10 +25,7 @@ export function Hero() {
         </div>
         <p className="md-label meta">{t.hero.meta}</p>
       </div>
-      <figure className="hero-shot">
-        <img className="shot-light" src="/screenshots/zefaro-01-home.png" width={1920} height={1200} alt={t.hero.shotAlt} fetchPriority="high" />
-        <img className="shot-dark" src="/screenshots/zefaro-06-dark-home.png" width={1920} height={1200} alt="" aria-hidden="true" />
-      </figure>
+      <FlowGraphic />
     </section>
   );
 }

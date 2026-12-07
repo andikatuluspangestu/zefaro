@@ -6,11 +6,7 @@ Zefaro suits students and developers who learn or build with PHP and Laravel on 
 
 ## Pages
 
-- [Zefaro (English)](https://zefaro.pages.dev/): what Zefaro does, how it works, install steps and FAQ
-- [Zefaro (Bahasa Indonesia)](https://zefaro.pages.dev/id/): the same page in Indonesian
-- [Alternatif XAMPP](https://zefaro.pages.dev/id/alternatif-xampp/): Zefaro as a XAMPP alternative, a side-by-side comparison and how to move projects and databases from htdocs
-- [Alternatif Laragon](https://zefaro.pages.dev/id/alternatif-laragon/): Zefaro as a free, open-source Laragon alternative and how to move from Laragon's www folder
-- [Aplikasi untuk mahasiswa IT](https://zefaro.pages.dev/id/aplikasi-mahasiswa-it/): a free app for IT students learning PHP, Laravel and databases on Windows
+- [Zefaro](https://zefaro.pages.dev/): what Zefaro does, what it runs, install steps and FAQ. English only.
 
 ## Download and source
 
@@ -23,7 +19,7 @@ Zefaro suits students and developers who learn or build with PHP and Laravel on 
 
 - Platform: Windows 10 and 11, 64-bit. Installs per user, without administrator rights.
 - License: MIT. Free, no account.
-- Latest version: 1.1.0.
+- Latest version: 1.9.2.
 - PHP: 7.4, 8.0, 8.1, 8.2, 8.3, 8.4 and 8.5 side by side; each site picks its own version.
 - Services: nginx, php-cgi per PHP version, a local DNS server for .test, MariaDB 11.8, PostgreSQL 18, Redis 8, phpMyAdmin 5.2, Mailpit.
 - Not affiliated with Laravel.

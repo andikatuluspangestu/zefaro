@@ -1,26 +1,35 @@
 import { usePrefs } from "../prefs";
+import { Reveal } from "./Reveal";
 
-/** A sticky heading beside a Material 3 list: name, what it does, and its version on the right. */
+/** What Zefaro runs, grouped by what it does, each group in its own brand color. */
 export function Included() {
   const { t } = usePrefs();
-  const s = t.inside;
+  const s = t.included;
   return (
     <section className="included" id="inside">
-      <div className="included-head">
+      <Reveal className="included-head">
         <h2 className="md-headline-l">{s.title}</h2>
         <p className="md-body-l">{s.text}</p>
-      </div>
-      <ul className="m3-list">
-        {s.rows.map((r) => (
-          <li key={r.name}>
-            <div className="m3-list-main">
-              <span className="md-title-m">{r.name}</span>
-              <span className="md-body-m">{r.text}</span>
-            </div>
-            <span className="md-label m3-list-trail">{r.tag}</span>
-          </li>
+      </Reveal>
+      <div className="groups">
+        {s.groups.map((g, i) => (
+          <Reveal key={g.name} className={`group g${i}`} delay={i * 90}>
+            <h3 className="md-title-l">{g.name}</h3>
+            <p className="md-body-m blurb">{g.blurb}</p>
+            <dl>
+              {g.items.map((r) => (
+                <div key={r.name}>
+                  <dt className="md-title-m">
+                    {r.name}
+                    <span className="md-label tagline">{r.tag}</span>
+                  </dt>
+                  <dd className="md-body-m">{r.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

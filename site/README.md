@@ -1,7 +1,7 @@
 # Zefaro website
 
 The landing page for Zefaro, published at [zefaro.pages.dev](https://zefaro.pages.dev). React 19
-and Vite, in English and Bahasa Indonesia, with a light and a dark theme.
+and Vite, in English, with a light and a dark theme.
 
 ```bash
 npm install
@@ -35,13 +35,14 @@ both when a new version ships.
 
 | File | What it holds |
 |---|---|
-| `src/copy.ts` | Every word, English and Indonesian. The Indonesian object must match the English one, or the build fails. |
-| `src/prefs.tsx` | Language and theme. Both are remembered, and the theme follows Windows until the visitor picks one. |
-| `src/tokens.css` | The Material 3 colour roles, light and dark, generated from the brand (indigo primary, coral accent) with Google's `@material/material-color-utilities`. |
-| `src/styles.css` | Material 3 type scale, shapes, state layers and window size classes, the sections, and the guide pages. |
-| `DESIGN.md` | The direction (Material 3 on Zefaro's brand, filtered by antislop) and the reason for each decision. |
-| `src/components/` | One file per section of the home page: `Hero`, `Features`, `Included`, `Privacy`, `Install`, `Faq`, with `Header` and `Footer`. `Guide` renders the Indonesian guide pages. |
-| `public/screenshots/` | The app screenshots; the hero shows the light and dark Home page. |
+| `src/copy.ts` | Every word on the page. English only. |
+| `src/prefs.tsx` | The theme: remembered, and it follows Windows until the visitor picks one. |
+| `src/tokens.css` | The colour tokens, the same values as the app (pink-tinted neutrals, indigo primary, the four brand colours), light and dark. |
+| `src/styles.css` | The whole stylesheet: Geist type, small radii, hairline cards, the request-path animation and the sections. |
+| `DESIGN.md` | The direction (simple and clean, like the app, filtered by antislop), the history of the redesigns and the reason for each decision. |
+| `src/components/` | One file per section: `Hero` (with `FlowGraphic`, the animated request path), `Stack` (the four app views), `Included`, `Privacy`, `Install`, `Faq`, with `Header` and `Footer`. `Reveal` and `useInView` drive the scroll reveals. |
+| `public/screenshots/` | The app screenshots shown in the feature cards, and listed in the schema.org data. |
+| `public/_redirects` | Sends the old Indonesian addresses (`/id/*`) to the home page. |
 | `public/og.png` | The link preview. Redraw it with `npm run og` in `../video`. |
 
-The page is static: only hover and focus transitions, nothing moves on scroll. Font: Geist.
+Motion: the request path in the hero (typed address, a packet through DNS, nginx and PHP; once, and again on Replay) and scroll reveals that rise 12 px. All of it stops under reduced motion. Font: Geist.

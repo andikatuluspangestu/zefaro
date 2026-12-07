@@ -1,11 +1,9 @@
-// After `vite build`: render every page to static HTML, so search engines and AI crawlers that
-// don't run JavaScript read the full text, and each page gets its own title, description,
-// canonical, language alternates and schema.org data. Also writes sitemap.xml and
-// llms-full.txt (the whole text as Markdown, for language models).
+// After `vite build`: render the page to static HTML, so search engines and AI crawlers that
+// don't run JavaScript read the full text, and the page gets its title, description, canonical
+// and schema.org data. Also writes sitemap.xml and llms-full.txt (the whole text as Markdown,
+// for language models).
 //
-// dist/index.html                      English home
-// dist/id/index.html                   Indonesian home
-// dist/id/<guide>/index.html           Indonesian guides
+// dist/index.html                      the page
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,7 +24,6 @@ for (const route of routes) {
   const body = render(route.path);
   const html = template
     .replace(SEO, headFor(route))
-    .replace('<html lang="en">', `<html lang="${route.lang}">`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
   const dir = join(dist, ...route.path.split("/").filter(Boolean));
   mkdirSync(dir, { recursive: true });
