@@ -15,6 +15,7 @@ pub mod nginx;
 pub mod node;
 pub mod notices;
 pub mod php;
+pub mod python;
 pub mod project;
 pub mod services;
 pub mod sites;

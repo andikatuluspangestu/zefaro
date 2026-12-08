@@ -9,8 +9,8 @@ import { FaqList, GoTo, LARAVEL_ENV, type DocSection } from "./sections";
 const FAQ: [string, ReactNode][] = [
   [
     "Apakah Zefaro benar-benar gratis?",
-    <>Ya, semua fiturnya: beberapa versi PHP berdampingan, HTTPS, MariaDB, MySQL, PostgreSQL, Redis, phpMyAdmin,
-    Adminer, Mailpit, Node.js, penampil log, dan DNS lokal. Tidak ada versi berbayar.</>,
+    <>Ya, semua fiturnya: beberapa versi PHP berdampingan, HTTPS, MariaDB, PostgreSQL, Redis, phpMyAdmin,
+    Mailpit, Node.js, Python, penampil log, dan DNS lokal. Tidak ada versi berbayar.</>,
   ],
   [
     "Apakah Zefaro punya fitur AI atau cloud?",
@@ -49,7 +49,7 @@ const FAQ: [string, ReactNode][] = [
     <>Risikonya kecil. Otoritas sertifikat Zefaro hanya bisa menandatangani nama <C>.test</C>, dan
     browser menegakkan batasan itu, jadi tidak ada yang bisa memakainya untuk menyamar sebagai situs
     web sungguhan. Kuncinya dienkripsi untuk akun Windows Anda, dan Anda bisa menghapusnya di
-    Pengaturan, tab <em>HTTPS dan sistem</em>.</>,
+    Pengaturan, tab <em>Sistem</em>.</>,
   ],
   [
     "Di mana database saya disimpan?",
@@ -58,7 +58,7 @@ const FAQ: [string, ReactNode][] = [
   ],
   [
     "Bisakah komputer lain di jaringan saya membuka situs saya?",
-    <>Tidak. nginx, PHP, MariaDB, MySQL, PostgreSQL, Redis, Mailpit, dan server DNS hanya mendengarkan di{" "}
+    <>Tidak. nginx, PHP, MariaDB, PostgreSQL, Redis, Mailpit, dan server DNS hanya mendengarkan di{" "}
     <C>127.0.0.1</C>.</>,
   ],
 ];
@@ -290,7 +290,7 @@ export const SECTIONS_ID: DocSection[] = [
         <Steps
           items={[
             <>
-              Klik <em>Percayai sertifikat…</em> di halaman Situs atau di Pengaturan, tab <em>HTTPS dan sistem</em>.
+              Klik <em>Percayai sertifikat…</em> di halaman Situs atau di Pengaturan, tab <em>Sistem</em>.
             </>,
             <>
               Windows menampilkan peringatan keamanan tentang pemasangan sertifikat. Pastikan
@@ -344,7 +344,7 @@ export const SECTIONS_ID: DocSection[] = [
           Klik nama situs di halaman Situs, atau ikon kunci di sebelahnya, untuk membuka
           halamannya. Di bawah namanya, <em>Buka di</em> mendaftar editor, terminal, dan alat
           database yang ditemukan Zefaro di komputer ini (VS Code, PhpStorm, Cursor, Zed, Sublime
-          Text, Windows Terminal, Git Bash, HeidiSQL, phpMyAdmin, Adminer, dan lainnya) lalu membuka folder
+          Text, Windows Terminal, Git Bash, HeidiSQL, phpMyAdmin, dan lainnya) lalu membuka folder
           atau database situs di sana. Terminal mulai di folder situs dengan versi PHP situs di
           urutan pertama path; <em>Terminal Zefaro</em>, selalu paling atas di daftar, membuka tab di
           halaman Terminal alih-alih jendela lain. Alat ini butuh proyek Laravel (folder dengan file <C>artisan</C>) yang
@@ -376,7 +376,7 @@ export const SECTIONS_ID: DocSection[] = [
                 disembunyikan model, dan apa pun yang namanya mirip password atau token, tampil
                 sebagai titik sampai Anda mengklik ikon mata. <em>Setara dengan kode</em> menyalin
                 query di layar sebagai kode Eloquent, dan <em>Buka di Tinker</em> memasukkannya ke
-                Tinker. <em>Snapshot</em> menyimpan database aplikasi (MariaDB, MySQL, PostgreSQL, atau
+                Tinker. <em>Snapshot</em> menyimpan database aplikasi (MariaDB, PostgreSQL, atau
                 SQLite) dengan sekali klik, dengan catatan bila perlu, lalu mengembalikannya nanti: berguna
                 sebelum migrasi yang berisiko.
               </>,
@@ -648,7 +648,7 @@ export const SECTIONS_ID: DocSection[] = [
     body: () => (
       <>
         <P>
-          Node.js punya kartu di <em>Layanan, Inti</em>. Node.js bukan layanan latar belakang, jadi
+          Node.js punya kartu di <em>Layanan, Alat</em>. Node.js bukan layanan latar belakang, jadi
           tidak ada yang perlu dimulai. <em>Kelola versi</em> (atau roda gigi) membuka daftar{" "}
           <strong>Versi Node.js</strong>.
         </P>
@@ -676,6 +676,47 @@ export const SECTIONS_ID: DocSection[] = [
           perintahnya di terminal:
         </P>
         <CodeBlock label="Terminal" code={"node -v\nnpm install\nnpm run dev"} />
+      </>
+    ),
+  },
+  {
+    id: "python",
+    title: "Python",
+    icon: "python",
+    group: "Situs dan runtime",
+    summary: "Instal versi Python dan pilih yang aktif.",
+    body: () => (
+      <>
+        <P>
+          Python punya kartu di <em>Layanan, Alat</em>, di samping Node.js. Python bukan layanan latar
+          belakang, jadi tidak ada yang perlu dimulai. <em>Kelola versi</em> (atau roda gigi) membuka daftar{" "}
+          <strong>Versi Python</strong>.
+        </P>
+        <List
+          items={[
+            <>
+              Zefaro menawarkan Python 3.11 sampai 3.15 sebagai build <strong>python-build-standalone</strong> dari
+              Astral: CPython dengan pustaka standarnya, <C>pip</C>, dan <C>venv</C>, tanpa installer, tanpa entri
+              registry, dan tanpa permintaan hak administrator. Rilisnya dipatok di dalam Zefaro, bersama SHA-256
+              yang diterbitkan untuk tiap build, yang diperiksa Zefaro sebelum membuka apa pun.
+            </>,
+            <>
+              Instal sebanyak yang Anda mau. <em>Aktifkan</em> memilih versi yang dijalankan <C>python</C>,{" "}
+              <C>python3</C>, <C>pip</C>, dan <C>pip3</C>, dan versi pertama yang Anda instal otomatis aktif.
+              <em> Perbarui</em> muncul bila Zefaro membawa build yang lebih baru untuk sebuah lini.
+            </>,
+            <>
+              Ikon tempat sampah mencopot sebuah versi, beserta paket yang Anda instal ke dalamnya dengan{" "}
+              <C>pip</C>. Virtual environment di dalam proyek Anda tetap ada, tetapi tidak berfungsi sampai Anda
+              membuatnya lagi.
+            </>,
+          ]}
+        />
+        <P>
+          Setelah <em>Tambahkan ke PATH</em> (folder yang sama dengan perintah PHP), pakai di terminal. Terminal
+          yang dibuka di Zefaro sudah memiliki versi aktif di path-nya:
+        </P>
+        <CodeBlock label="Terminal" code={"python --version\npython -m venv .venv\n.venv\\Scripts\\activate\npip install requests"} />
       </>
     ),
   },
@@ -749,10 +790,7 @@ export const SECTIONS_ID: DocSection[] = [
             ["DNS  ·  port 53 (UDP)", <>Menjawab pencarian <C>*.test</C> dengan alamat komputer ini.</>],
             ["MariaDB  ·  port 3306", "Server database yang kompatibel dengan MySQL."],
             ["Redis  ·  port 6379", "Cache, antrean, dan sesi."],
-            ["Meilisearch  ·  port 7700", "Mesin pencari untuk Laravel Scout."],
-            ["RustFS  ·  port 9000, 9001", "Penyimpanan S3-compatible untuk disk s3, dengan konsol web."],
-            ["phpMyAdmin", <>GUI database untuk MariaDB dan MySQL di <C>http://phpmyadmin.test</C>.</>],
-            ["Adminer", <>GUI database untuk MariaDB, MySQL, dan PostgreSQL di <C>http://adminer.test</C>.</>],
+            ["phpMyAdmin", <>GUI database untuk MariaDB di <C>http://phpmyadmin.test</C>.</>],
             ["Mailpit  ·  1025 dan 8025", "Menangkap email keluar (SMTP di 1025, antarmuka web di 8025)."],
           ]}
         />
@@ -835,7 +873,7 @@ export const SECTIONS_ID: DocSection[] = [
           Di tab <em>Umum</em> Pengaturan, <em>Mulai bersama Windows</em> menambahkan
           Zefaro ke program yang dijalankan Windows untuk Anda. Zefaro terbuka tersembunyi di system tray, tanpa jendela.
           Di bawahnya, <em>Mulai layanan bersama Zefaro</em> memulai layanan Anda setiap kali Zefaro terbuka: nginx (yang menyalakan PHP tiap
-          situs), MariaDB, MySQL, PostgreSQL, Redis, Mailpit, dan, dengan <C>.test</C>, DNS. Database dimulai lebih dulu dan
+          situs), MariaDB, PostgreSQL, Redis, Mailpit, dan, dengan <C>.test</C>, DNS. Database dimulai lebih dulu dan
           nginx terakhir.
         </P>
         <P>
@@ -924,7 +962,7 @@ export const SECTIONS_ID: DocSection[] = [
     title: "Database",
     icon: "database",
     group: "Layanan",
-    summary: "MariaDB, MySQL, PostgreSQL, Redis, phpMyAdmin, Adminer, serta ekspor dan impor dump besar.",
+    summary: "MariaDB, PostgreSQL, Redis, phpMyAdmin, serta ekspor dan impor dump besar.",
     body: () => (
       <>
         <H3>MariaDB</H3>
@@ -933,16 +971,6 @@ export const SECTIONS_ID: DocSection[] = [
           password, sesuai yang diharapkan aplikasi Laravel baru. Saat pertama dimulai, Zefaro
           mengunduhnya (93 MB) dan membuat folder data. Zefaro mematikannya dengan rapi saat Anda
           menghentikannya atau keluar dari Zefaro.
-        </P>
-        <H3>MySQL</H3>
-        <P>
-          MySQL 9.7 LTS mendengarkan di <C>127.0.0.1:3307</C> dengan pengguna <C>root</C> tanpa
-          kata sandi. Port 3306 tetap milik MariaDB, jadi keduanya bisa berjalan bersamaan. Isi{" "}
-          <C>DB_CONNECTION=mysql</C> dan <C>DB_PORT=3307</C>. Saat pertama dimulai, Zefaro
-          mengunduhnya (328 MB, Zefaro hanya menyimpan server dan alatnya, tanpa file debug) lalu
-          membuat folder data. Di terminal, <C>mysql -P 3307</C> terhubung ke MySQL. Wizard{" "}
-          <strong>Situs baru</strong> bisa membuat aplikasi di atasnya, dan halaman Database
-          mengelola database-nya. Cadangan, Adminer, dan phpMyAdmin juga bekerja dengannya.
         </P>
         <H3>PostgreSQL</H3>
         <P>
@@ -960,13 +988,13 @@ export const SECTIONS_ID: DocSection[] = [
         </P>
         <H3>Pengaturan server</H3>
         <P>
-          Roda gigi di kartu MariaDB, MySQL, dan PostgreSQL membuka pengaturan server itu: memori untuk cache
+          Roda gigi di kartu MariaDB dan PostgreSQL membuka pengaturan server itu: memori untuk cache
           data (buffer pool InnoDB, atau <C>shared_buffers</C> dan <C>work_mem</C>), batas koneksi, paket
           terbesar, <em>Tulis cepat</em> (menyimpan log ke disk sekitar sekali per detik, bukan di setiap
-          commit; aktif secara bawaan untuk MariaDB dan MySQL), log query lambat beserta ambangnya, dan baris
-          tambahan <C>nama = nilai</C>. Alamatnya tetap <C>127.0.0.1</C>; port-nya (bawaan 3306, 3307, dan
+          commit; aktif secara bawaan untuk MariaDB), log query lambat beserta ambangnya, dan baris
+          tambahan <C>nama = nilai</C>. Alamatnya tetap <C>127.0.0.1</C>; port-nya (bawaan 3306 dan
           5432) bisa diubah di sana bila sudah dipakai database lain. Klien command line, phpMyAdmin,
-          Adminer, pencadangan, dan situs baru milik Zefaro ikut port itu; situs yang sudah ada perlu
+          pencadangan, dan situs baru milik Zefaro ikut port itu; situs yang sudah ada perlu
           diubah <C>DB_PORT</C>-nya di <C>.env</C>. Baris tambahan yang mengubah port, folder, atau bind
           address ditolak. Menyimpan me-restart server yang
           sedang berjalan, dan bila server tidak mau berjalan dengan pengaturan baru, Zefaro mengembalikan
@@ -981,44 +1009,8 @@ export const SECTIONS_ID: DocSection[] = [
         <H3>phpMyAdmin</H3>
         <P>
           Buka <C>http://phpmyadmin.test</C>. phpMyAdmin langsung memasukkan Anda sebagai root.
-          phpMyAdmin masuk ke MariaDB atau MySQL; pilih lewat dropdown server. Memulai phpMyAdmin juga
-          memulai PHP dan nginx, serta server database hanya jika belum ada yang berjalan: MariaDB, atau MySQL
-          bila hanya itu yang terpasang. phpMyAdmin terbuka di server yang sedang berjalan. Menghentikannya
-          hanya membuat situs phpMyAdmin offline.
-        </P>
-        <H3>Meilisearch</H3>
-        <P>
-          Meilisearch {"1.56"} adalah mesin pencari yang dipakai Laravel Scout. Mendengarkan di{" "}
-          <C>127.0.0.1:7700</C> dalam mode development, tanpa key dan tanpa analitik pemakaian, dan
-          menyimpan indeksnya di folder data Zefaro. Saat pertama dimulai, Zefaro mengunduhnya (337 MB)
-          dan memeriksanya dengan SHA-256-nya. Isi <C>SCOUT_DRIVER=meilisearch</C>,{" "}
-          <C>MEILISEARCH_HOST=http://127.0.0.1:7700</C>, dan <C>MEILISEARCH_KEY</C> kosong.
-        </P>
-        <H3>RustFS (penyimpanan S3)</H3>
-        <P>
-          RustFS {"1.0"} memberi disk <C>s3</C> Laravel tempat menyimpan file tanpa akun cloud. API S3
-          mendengarkan di <C>127.0.0.1:9000</C> dan konsol webnya, untuk bucket dan file, ada di{" "}
-          <C>http://127.0.0.1:9001/rustfs/console/</C> (tombol Buka di kartunya); keduanya memakai access key <C>zefaro</C> dan secret{" "}
-          <C>zefaro-secret</C>. Buat bucket di konsol, lalu arahkan aplikasi ke sana:
-        </P>
-        <CodeBlock
-          label=".env"
-          code={"FILESYSTEM_DISK=s3\nAWS_ACCESS_KEY_ID=zefaro\nAWS_SECRET_ACCESS_KEY=zefaro-secret\nAWS_DEFAULT_REGION=us-east-1\nAWS_BUCKET=local\nAWS_ENDPOINT=http://127.0.0.1:9000\nAWS_URL=http://127.0.0.1:9000/local\nAWS_USE_PATH_STYLE_ENDPOINT=true"}
-        />
-        <P>
-          Laravel butuh paket <C>league/flysystem-aws-s3-v3</C> untuk disk <C>s3</C>. RustFS menggantikan
-          MinIO, yang berhenti merilis build gratisnya pada 2025.
-        </P>
-        <H3>Adminer</H3>
-        <P>
-          Adminer 6.3 adalah satu file PHP untuk menjelajah MariaDB, MySQL, dan PostgreSQL sekaligus. Adminer mati
-          sampai Anda menyalakannya lewat sakelarnya di halaman Layanan; saat pertama dimulai, Zefaro mengunduhnya
-          (571 KB, dicek dengan SHA-256-nya). Buka <C>http://adminer.test</C> lalu pilih server: form login Adminer
-          terbuka dengan server dan pengguna sudah terisi, dan <em>Login</em> dengan kata sandi kosong langsung masuk.
-          Salinan Zefaro menerima kata sandi kosong, yang secara bawaan ditolak Adminer; server hanya mendengarkan di{" "}
-          <C>127.0.0.1</C>. Menu <em>Buka di</em> sebuah situs dan tombol <em>Buka di Adminer</em> di pengaturan
-          server langsung menuju server dan database yang tepat. Adminer berjalan di versi PHP aktif bila 7.4 atau
-          lebih baru, selain itu di versi terbaru yang terpasang.
+          phpMyAdmin masuk ke MariaDB. Memulai phpMyAdmin juga memulai PHP, nginx, dan MariaDB bila
+          belum berjalan. Menghentikannya hanya membuat situs phpMyAdmin offline.
         </P>
         <H3>Ekspor dan impor berukuran berapa pun</H3>
         <P>
@@ -1039,7 +1031,7 @@ export const SECTIONS_ID: DocSection[] = [
               berjalan.
             </>,
             <>
-              <strong>Impor</strong> ke MariaDB atau MySQL menerima dump <C>.sql</C> atau dump ber-gzip dari Zefaro,
+              <strong>Impor</strong> ke MariaDB menerima dump <C>.sql</C> atau dump ber-gzip dari Zefaro,
               mariadb-dump, mysqldump, atau phpMyAdmin. Dump dimuat ke database baru, atau
               menggantikan database yang sudah ada setelah Zefaro meminta konfirmasi Anda. Zefaro
               melewati pemeriksaan foreign key dan unique selama pemuatan, sehingga impor besar jauh
@@ -1073,8 +1065,8 @@ export const SECTIONS_ID: DocSection[] = [
               role, tablespace, dan database lainnya tidak ikut diimpor.
             </>,
             <>
-              Zefaro memeriksa jenis server yang membuat dump, lalu menolak dump MySQL atau MariaDB
-              di tab PostgreSQL, atau dump PostgreSQL di tab lain, sebelum mengubah apa pun.
+              Zefaro memeriksa jenis server yang membuat dump, lalu menolak dump MariaDB
+              di tab PostgreSQL, atau dump PostgreSQL di tab MariaDB, sebelum mengubah apa pun.
             </>,
             <>
               Bilah progres menunjukkan ukuran, kecepatan, dan sisa waktu. Anda bisa meninggalkan
@@ -1212,7 +1204,7 @@ export const SECTIONS_ID: DocSection[] = [
             ["Error server web", <>Error nginx, ditambah error dan peringatan PHP dari situs Anda (<C>nginx-error.log</C>).</>],
             ["Permintaan", <>Setiap permintaan dengan metode, path, status, situs, ukuran, dan waktunya (<C>nginx-access.log</C>).</>],
             ["PHP <versi>", <>Apa yang dicetak php-cgi sendiri, seperti masalah saat dimulai (<C>php-&lt;versi&gt;.log</C>).</>],
-            ["MariaDB, MySQL, PostgreSQL, Redis", <>Server database (<C>mariadb.log</C>, <C>mysql.log</C>, <C>postgresql.log</C>, <C>redis.log</C>).</>],
+            ["MariaDB, PostgreSQL, Redis", <>Server database (<C>mariadb.log</C>, <C>postgresql.log</C>, <C>redis.log</C>).</>],
             ["DNS, output nginx", <>Name server <C>.test</C> milik Zefaro dan konsol nginx (<C>dns.log</C>, <C>nginx-stdout.log</C>).</>],
           ]}
         />
@@ -1260,7 +1252,6 @@ export const SECTIONS_ID: DocSection[] = [
             ["data\\mailpit\\", "Email yang ditangkap Mailpit."],
             ["redis\\", "Konfigurasi Redis dan data yang disimpannya."],
             ["apps\\phpmyadmin\\", "phpMyAdmin."],
-            ["apps\\adminer\\", <>Adminer, dengan <C>index.php</C> buatan Zefaro di depannya.</>],
             ["composer\\", "Folder home Composer milik Zefaro, dengan paket global seperti Laravel installer."],
             ["certs\\", "Otoritas sertifikat Zefaro (kuncinya dienkripsi untuk akun Windows Anda) dan satu sertifikat per situs yang diamankan."],
             ["runtime\\", "Skrip bantu PHP milik Zefaro untuk alat situs."],
@@ -1341,8 +1332,8 @@ export const SECTIONS_ID: DocSection[] = [
             ["php", <>Versi PHP, misalnya <C>8.4</C>.</>],
             ["https", "Sajikan situs lewat HTTPS."],
             ["proxy", "Port dev server, untuk situs yang meneruskan alih-alih menjalankan PHP."],
-            ["services", <><C>mariadb</C>, <C>mysql</C>, <C>postgresql</C>, <C>redis</C>, atau <C>mailpit</C>, dimulai saat folder ditautkan.</>],
-            ["database", <>Database yang dibuat bila belum ada (<C>mariadb</C>, <C>mysql</C>, atau <C>pgsql</C>). Bila ditulis dari <C>.env</C>, <C>mysql</C> berarti <C>DB_PORT</C> 3307.</>],
+            ["services", <><C>mariadb</C>, <C>postgresql</C>, <C>redis</C>, atau <C>mailpit</C>, dimulai saat folder ditautkan.</>],
+            ["database", <>Database yang dibuat bila belum ada (<C>mariadb</C> atau <C>pgsql</C>). Bila ditulis dari <C>.env</C>, <C>mysql</C> dibaca sebagai <C>mariadb</C>.</>],
             ["workers", "Perintah yang dijaga tetap berjalan oleh Zefaro, seperti di tab Worker."],
           ]}
         />
@@ -1416,13 +1407,13 @@ export const SECTIONS_ID: DocSection[] = [
         />
         <H3>Cadangan dan pemulihan</H3>
         <P>
-          Tab <em>Pembaruan dan cadangan</em> di Pengaturan menyimpan situs dan pengaturan Anda, serta database
-          MariaDB, MySQL, dan PostgreSQL, ke satu berkas zip, dan memuat berkas seperti itu lagi, di komputer ini atau komputer lain.
+          Tab <em>Cadangan</em> di Pengaturan menyimpan situs dan pengaturan Anda, serta database
+          MariaDB dan PostgreSQL, ke satu berkas zip, dan memuat berkas seperti itu lagi, di komputer ini atau komputer lain.
           Pemulihan menampilkan isi berkas lebih dulu, dan Anda memilih apa yang dimuat.
         </P>
         <Rows
           rows={[
-            ["Isi cadangan", <>Situs dan pengaturan Anda (<C>config.json</C> yang sama dengan yang disimpan Zefaro), dan satu dump SQL per database dari tiap server yang terpasang: MariaDB, MySQL, dan PostgreSQL.</>],
+            ["Isi cadangan", <>Situs dan pengaturan Anda (<C>config.json</C> yang sama dengan yang disimpan Zefaro), dan satu dump SQL per database dari tiap server yang terpasang: MariaDB dan PostgreSQL.</>],
             ["Yang tidak ikut", "Otoritas sertifikat HTTPS (kunci pribadinya dienkripsi untuk akun Windows Anda dan tidak bisa dibuka di tempat lain, jadi Zefaro membuat yang baru dan Anda mempercayainya lagi), program unduhan, email, dan folder proyek Anda."],
             ["Database saat pemulihan", "Tiap database kembali ke server asalnya, ke database baru. Database yang sudah ada di sana dilewati dan tidak pernah ditimpa; hapus dulu di halaman Database jika Anda ingin salinan dari cadangan."],
             ["Situs dan pengaturan saat pemulihan", <>Menggantikan yang Anda punya sekarang. Salinan <C>config.json</C> saat ini disimpan di sebelahnya sebagai <C>config.before-restore-…json</C>. Buka Pemeriksa sesudahnya: folder situs dan domain lokal bisa berbeda di komputer lain.</>],
@@ -1433,7 +1424,7 @@ export const SECTIONS_ID: DocSection[] = [
           pencadangan tidak pernah meninggalkan lebih banyak server berjalan daripada sebelumnya. Pemulihan memasang
           server lebih dulu bila berkas berisi database untuknya dan server itu belum ada. Keduanya bisa dibatalkan, dan
           pencadangan yang dibatalkan atau gagal tidak meninggalkan berkas setengah jadi. Zefaro versi sebelum cadangan
-          MySQL dan PostgreSQL menolak berkas yang berisi database tersebut, dan menyebutkan alasannya.
+          PostgreSQL menolak berkas yang berisi database tersebut, dan menyebutkan alasannya.
         </P>
         <P>
           <em>Pencadangan otomatis</em>, di tab yang sama, membuat cadangan yang sama dengan sendirinya setiap hari
@@ -1446,7 +1437,7 @@ export const SECTIONS_ID: DocSection[] = [
         <H3>Pembaruan</H3>
         <P>
           Saat dimulai, Zefaro menanyakan rilis terbarunya ke GitHub dan memberi tahu bila ada versi baru. Klik{" "}
-          <em>Perbarui sekarang</em> di pesan itu, atau di tab <em>Pembaruan dan cadangan</em> Pengaturan, dan Zefaro mengunduh installer
+          <em>Perbarui sekarang</em> di pesan itu, atau di tab <em>Umum</em> Pengaturan, dan Zefaro mengunduh installer
           dari rilis GitHub proyek ini lalu mencocokkannya dengan SHA-256 yang diterbitkan bersama rilis. Berkas yang
           tidak cocok dihapus dan tidak pernah dijalankan. Setelah itu Zefaro menghentikan layanan Anda, menutup diri,
           dan installer menggantikannya lalu membukanya lagi; situs, pengaturan, database, aturan DNS, dan sertifikat
@@ -1499,7 +1490,7 @@ export const SECTIONS_ID: DocSection[] = [
         <H3>Browser menyebut koneksi tidak bersifat pribadi</H3>
         <P>
           Percayai otoritas sertifikat Zefaro (<em>Percayai sertifikat…</em> di Pengaturan, tab
-          <em>HTTPS dan sistem</em>), lalu mulai ulang browser. Jika masih muncul peringatan, pastikan alamatnya adalah
+          <em>Sistem</em>), lalu mulai ulang browser. Jika masih muncul peringatan, pastikan alamatnya adalah
           nama <C>.test</C> yang tampil di halaman Situs.
         </P>
         <H3>PHP terinstal tetapi tidak mau berjalan</H3>

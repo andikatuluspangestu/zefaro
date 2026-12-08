@@ -4,7 +4,7 @@
 use super::blocking;
 use crate::engine::laravel::{self, App, ArtisanCommand, EnvEntry, JobOutput, SiteJob, Worker};
 use crate::engine::supervisor::{self, Health};
-use crate::engine::{applog, apps, mariadb, mysql, packages, paths, postgres};
+use crate::engine::{applog, apps, mariadb, packages, paths, postgres};
 use crate::error::{AppError, AppResult};
 use crate::model::Site;
 use crate::state::AppState;
@@ -30,10 +30,7 @@ pub struct SiteInfo {
     /// site's isn't installed). None when no PHP is installed.
     pub php: Option<String>,
     pub mariadb_running: bool,
-    pub mysql_running: bool,
     pub postgres_running: bool,
-    /// Zefaro's MySQL port, to tell a site on MySQL from one on MariaDB.
-    pub mysql_port: u16,
     pub mailpit_smtp_port: u16,
     pub mailpit_running: bool,
     pub composer_installed: bool,
@@ -61,13 +58,12 @@ pub async fn site_info(name: String, state: State<'_, AppState>) -> AppResult<Si
     // once, off the thread that draws the window.
     blocking(move || {
         let folder = PathBuf::from(&site.path);
-        let (mariadb_running, mysql_running, postgres_running, mailpit_running) = std::thread::scope(|s| {
+        let (mariadb_running, postgres_running, mailpit_running) = std::thread::scope(|s| {
             let mariadb = s.spawn(|| supervisor::port_open(mariadb::port()));
-            let mysql = s.spawn(|| supervisor::port_open(mysql::port()));
             let postgres = s.spawn(|| supervisor::port_open(postgres::port()));
             let mailpit = supervisor::port_open(mailpit_smtp_port);
             let up = |h: std::thread::ScopedJoinHandle<'_, bool>| h.join().unwrap_or(false);
-            (up(mariadb), up(mysql), up(postgres), mailpit)
+            (up(mariadb), up(postgres), mailpit)
         });
         Ok(SiteInfo {
             is_laravel: folder.join("artisan").is_file(),
@@ -75,9 +71,7 @@ pub async fn site_info(name: String, state: State<'_, AppState>) -> AppResult<Si
             has_env: folder.join(".env").is_file(),
             php,
             mariadb_running,
-            mysql_running,
             postgres_running,
-            mysql_port: mysql::port(),
             mailpit_smtp_port,
             mailpit_running,
             composer_installed: paths::composer_phar().is_file(),
@@ -236,29 +230,18 @@ fn env_pairs(project: &Path) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
-/// The Zefaro server (and database name) a site's .env points at, when it's
-/// one of the three on this computer.
-fn adminer_server(db: &Option<apps::Database>) -> Option<(crate::engine::adminer::Server, String)> {
-    let local = |h: &str| matches!(h, "127.0.0.1" | "localhost");
-    match db {
-        Some(apps::Database::Mysql { host, port, name, .. }) if local(host) => crate::engine::adminer::server_for(false, *port).map(|s| (s, name.clone())),
-        Some(apps::Database::Postgres { host, port, name, .. }) if local(host) => crate::engine::adminer::server_for(true, *port).map(|s| (s, name.clone())),
-        _ => None,
-    }
-}
-
 /// Where the site can be opened: editors and terminals found on this
 /// computer, database tools that fit its .env, and phpMyAdmin when Zefaro
 /// serves it.
 fn open_targets(state: &AppState, name: &str) -> AppResult<(PathBuf, Option<apps::Database>, Vec<apps::ExternalApp>)> {
-    let (project, phpmyadmin, adminer) = {
+    let (project, phpmyadmin) = {
         let cfg = state.config.lock().unwrap();
         let site = cfg
             .sites
             .iter()
             .find(|s| s.name == name)
             .ok_or_else(|| AppError::msg(crate::tr!("That site no longer exists.", "Situs itu sudah tidak ada.")))?;
-        (PathBuf::from(&site.path), cfg.phpmyadmin, cfg.adminer && crate::engine::adminer::installed_at(&crate::engine::adminer::dir()))
+        (PathBuf::from(&site.path), cfg.phpmyadmin)
     };
     let db = apps::database(&project, &env_pairs(&project));
     let mut list: Vec<apps::ExternalApp> = apps::detect()
@@ -269,13 +252,9 @@ fn open_targets(state: &AppState, name: &str) -> AppResult<(PathBuf, Option<apps
             _ => true,
         })
         .collect();
-    // phpMyAdmin signs in to Zefaro's MariaDB and MySQL.
-    if phpmyadmin && matches!(db, Some(apps::Database::Mysql { port, .. }) if port == mariadb::port() || port == crate::engine::mysql::port()) {
+    // phpMyAdmin signs in to Zefaro's MariaDB.
+    if phpmyadmin && matches!(db, Some(apps::Database::Mysql { port, .. }) if port == mariadb::port()) {
         list.push(apps::ExternalApp { id: "phpmyadmin".into(), name: "phpMyAdmin".into(), kind: "database".into(), exe: PathBuf::new() });
-    }
-    // Adminer opens any of Zefaro's three servers.
-    if adminer && adminer_server(&db).is_some() {
-        list.push(apps::ExternalApp { id: "adminer".into(), name: "Adminer".into(), kind: "database".into(), exe: PathBuf::new() });
     }
     list.push(apps::ExternalApp { id: "explorer".into(), name: "File Explorer".into(), kind: "folder".into(), exe: PathBuf::new() });
     Ok((project, db, list))
@@ -299,26 +278,14 @@ pub fn site_open(name: String, target: String, app: tauri::AppHandle, state: Sta
     };
     match chosen.id.as_str() {
         "explorer" => app.opener().open_path(project.display().to_string(), None::<&str>).map_err(opener_error),
-        "adminer" => {
-            let base = {
-                let cfg = state.config.lock().unwrap();
-                cfg.url_for(&format!("{}.{}", crate::engine::adminer::HOST, cfg.tld), false)
-            };
-            let (server, db_name) = adminer_server(&db).ok_or_else(|| {
-                AppError::msg(crate::tr!("This site's database isn't on one of Zefaro's servers.", "Database situs ini tidak ada di salah satu server Zefaro."))
-            })?;
-            app.opener().open_url(crate::engine::adminer::database_url(&base, &server, &db_name), None::<&str>).map_err(opener_error)
-        }
         "phpmyadmin" => {
             let url = {
                 let cfg = state.config.lock().unwrap();
                 cfg.url_for(&format!("{}.{}", crate::engine::phpmyadmin::HOST, cfg.tld), false)
             };
             let url = match &db {
-                Some(apps::Database::Mysql { name, port, .. }) if !name.is_empty() => {
-                    // Server 1 in phpMyAdmin's config is MariaDB, 2 is MySQL.
-                    let server = if *port == crate::engine::mysql::port() { 2 } else { 1 };
-                    format!("{url}/index.php?route=/database/structure&server={server}&db={name}")
+                Some(apps::Database::Mysql { name, .. }) if !name.is_empty() => {
+                    format!("{url}/index.php?route=/database/structure&server=1&db={name}")
                 }
                 _ => url,
             };

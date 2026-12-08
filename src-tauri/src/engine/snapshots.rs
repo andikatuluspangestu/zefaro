@@ -1,12 +1,12 @@
 //! Snapshots of a site's database: one click before `migrate:fresh` or a risky
-//! change, and back in seconds. A snapshot is a compressed dump (MariaDB, MySQL,
+//! change, and back in seconds. A snapshot is a compressed dump (MariaDB,
 //! PostgreSQL, through the same streaming export and import as the Databases
 //! page) or a copy of the SQLite file, kept with a small JSON note in
 //! `~/.config/zefaro/snapshots/<site>/`.
 
 use crate::engine::apps::{self, Database};
 use crate::engine::dbio::{self, Client, Engine};
-use crate::engine::{laravel, mariadb, mysql, postgres, supervisor};
+use crate::engine::{laravel, mariadb, postgres, supervisor};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -87,7 +87,6 @@ pub fn target_of(project: &Path) -> AppResult<Target> {
     let (engine, name) = match apps::database(project, &env).ok_or_else(not_here)? {
         Database::Sqlite { file } => return Ok(Target::Sqlite(file)),
         Database::Mysql { host, port, name, .. } if local(&host) && port == mariadb::port() => (Engine::MariaDb, name),
-        Database::Mysql { host, port, name, .. } if local(&host) && port == mysql::port() => (Engine::MySql, name),
         Database::Postgres { host, port, name, .. } if local(&host) && port == postgres::port() => (Engine::PostgreSql, name),
         _ => return Err(not_here()),
     };
@@ -231,8 +230,8 @@ mod tests {
 
     #[test]
     fn the_target_is_the_database_the_env_names_on_zefaros_servers() {
-        let p = project(&format!("DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT={}\nDB_DATABASE=shop\n", mysql::port()));
-        assert_eq!(target_of(&p).unwrap(), Target::Server(Engine::MySql, "shop".into()));
+        let p = project(&format!("DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT={}\nDB_DATABASE=shop\n", mariadb::port()));
+        assert_eq!(target_of(&p).unwrap(), Target::Server(Engine::MariaDb, "shop".into()));
         fs::write(p.join(".env"), format!("DB_CONNECTION=pgsql\nDB_PORT={}\nDB_DATABASE=blog\n", postgres::port())).unwrap();
         assert_eq!(target_of(&p).unwrap(), Target::Server(Engine::PostgreSql, "blog".into()));
         fs::write(p.join(".env"), "DB_CONNECTION=mysql\nDB_HOST=db.example.com\nDB_DATABASE=shop\n").unwrap();

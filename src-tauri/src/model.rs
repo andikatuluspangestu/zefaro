@@ -88,6 +88,28 @@ pub struct NodeVersionsResponse {
     pub bin_on_path: bool,
 }
 
+/// One Python minor line as shown in the Python versions list.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PythonVersion {
+    /// Minor line, e.g. "3.13".
+    pub line: String,
+    /// Newest release of the line, e.g. "3.13.18".
+    pub latest: Option<String>,
+    pub installed: Option<String>,
+    pub is_active: bool,
+    pub update_available: bool,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PythonVersionsResponse {
+    pub versions: Vec<PythonVersion>,
+    pub offline: bool,
+    pub bin_dir: String,
+    pub bin_on_path: bool,
+}
+
 /// php.ini limits for one PHP line. Each line keeps its own; edits only ever
 /// touch the active line.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

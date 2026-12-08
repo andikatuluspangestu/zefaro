@@ -40,6 +40,7 @@ flate2 = "1"
 memchr = "2"
 qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
 tauri-plugin-notification = "2"
+tar = { version = "0.4", default-features = false }
 
 # Job Objects: every service runs inside one, so stopping a service (or Zefaro
 # exiting/crashing) also kills its child processes — no orphaned nginx workers

@@ -1,11 +1,11 @@
 //! Backing up and restoring Zefaro: the sites and settings, and the databases
-//! of MariaDB, MySQL and PostgreSQL, in one zip file.
+//! of MariaDB and PostgreSQL, in one zip file.
 //!
 //! ```text
 //! manifest.json                       what is inside, and which Zefaro made it
 //! config.json                         the sites and settings (the same file Zefaro keeps)
 //! databases/<name>.sql                one plain SQL dump per MariaDB database
-//! databases/mysql/<name>.sql          ... per MySQL database
+
 //! databases/postgresql/<name>.sql     ... per PostgreSQL database
 //! ```
 //!
@@ -41,18 +41,17 @@ const DB_DIR: &str = "databases/";
 const SMALL_FILE_LIMIT: u64 = 16 * 1024 * 1024;
 
 /// The servers a backup holds databases of, in the order they're saved and restored.
-pub const ENGINES: [Engine; 3] = [Engine::MariaDb, Engine::MySql, Engine::PostgreSql];
+pub const ENGINES: [Engine; 2] = [Engine::MariaDb, Engine::PostgreSql];
 
 /// Where a database's dump sits in the zip.
 fn entry_name(engine: Engine, name: &str) -> String {
     match engine {
         Engine::MariaDb => format!("{DB_DIR}{name}.sql"),
-        Engine::MySql => format!("{DB_DIR}mysql/{name}.sql"),
         Engine::PostgreSql => format!("{DB_DIR}postgresql/{name}.sql"),
     }
 }
 
-/// How a database is named in messages: "shop (MySQL)".
+/// How a database is named in messages: "shop (PostgreSQL)".
 pub fn label(engine: Engine, name: &str) -> String {
     format!("{name} ({})", engine.name())
 }
@@ -66,10 +65,8 @@ pub struct Manifest {
     /// Unix seconds.
     pub created: i64,
     pub sites: usize,
-    /// MariaDB databases dumped into the file (the name predates MySQL and PostgreSQL).
+    /// MariaDB databases dumped into the file (the name predates PostgreSQL).
     pub databases: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub mysql: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub postgresql: Vec<String>,
 }
@@ -78,7 +75,6 @@ impl Manifest {
     pub fn names(&self, engine: Engine) -> &[String] {
         match engine {
             Engine::MariaDb => &self.databases,
-            Engine::MySql => &self.mysql,
             Engine::PostgreSql => &self.postgresql,
         }
     }
@@ -86,7 +82,6 @@ impl Manifest {
     fn names_mut(&mut self, engine: Engine) -> &mut Vec<String> {
         match engine {
             Engine::MariaDb => &mut self.databases,
-            Engine::MySql => &mut self.mysql,
             Engine::PostgreSql => &mut self.postgresql,
         }
     }
@@ -212,7 +207,6 @@ fn write_zip(
         created: 0,
         sites: cfg.sites.len(),
         databases: Vec::new(),
-        mysql: Vec::new(),
         postgresql: Vec::new(),
     };
     if let Some(servers) = servers {
@@ -228,7 +222,7 @@ fn write_zip(
     }
 
     on(Step { phase: "finishing", server: None, name: None, done: 0, total: 0 });
-    if !manifest.mysql.is_empty() || !manifest.postgresql.is_empty() {
+    if !manifest.postgresql.is_empty() {
         manifest.format = FORMAT;
     }
     manifest.created = now();
@@ -518,14 +512,14 @@ mod tests {
         let dir = temp("cancel");
         let file = dir.join("backup.zip");
         // A client that can't run: listing the databases fails, after the settings were written.
-        let nowhere = Client { engine: Engine::MySql, bin: dir.join("no-such-bin"), port: 1 };
+        let nowhere = Client { engine: Engine::PostgreSql, bin: dir.join("no-such-bin"), port: 1 };
         let mut servers = Running::new(vec![nowhere]);
         let err = create(&config(), Some(&mut servers), &file, &dir.join("scratch"), &AtomicBool::new(false), |_| {});
         assert!(err.is_err());
         assert!(!file.exists() && !dir.join("backup.zip.part").exists());
         // Each server is opened in turn, and closed again even when it failed.
-        assert_eq!(servers.opened, [Engine::MariaDb, Engine::MySql]);
-        assert_eq!(servers.closed, [Engine::MySql]);
+        assert_eq!(servers.opened, [Engine::MariaDb, Engine::PostgreSql]);
+        assert_eq!(servers.closed, [Engine::PostgreSql]);
         let _ = fs::remove_dir_all(dir);
     }
 
@@ -574,16 +568,14 @@ mod tests {
     }
 
     #[test]
-    fn mysql_and_postgresql_databases_have_their_own_folders() {
+    fn postgresql_databases_have_their_own_folder() {
         let dir = temp("engines");
         let file = dir.join("all.zip");
         handmade(
             &file,
-            r#"{"format":2,"zefaro":"1.6.0","created":0,"sites":0,"databases":["shop"],"mysql":["shop","crm"],"postgresql":["shop","postgres"]}"#,
+            r#"{"format":2,"zefaro":"1.6.0","created":0,"sites":0,"databases":["shop"],"postgresql":["shop","postgres"]}"#,
             &[
                 ("databases/shop.sql", "-- MariaDB"),
-                ("databases/mysql/shop.sql", "-- MySQL shop"),
-                ("databases/mysql/crm.sql", "-- MySQL crm"),
                 ("databases/postgresql/shop.sql", "-- PostgreSQL shop"),
                 ("databases/postgresql/postgres.sql", "-- the maintenance database"),
             ],
@@ -594,16 +586,14 @@ mod tests {
             found,
             [
                 (Engine::MariaDb, "shop", 10),
-                (Engine::MySql, "shop", 13),
-                (Engine::MySql, "crm", 12),
                 (Engine::PostgreSql, "shop", 18),
             ],
             "PostgreSQL's own database is never believed"
         );
         assert_eq!(entry_name(Engine::PostgreSql, "shop"), "databases/postgresql/shop.sql");
-        assert_eq!(label(Engine::MySql, "crm"), "crm (MySQL)");
+        assert_eq!(label(Engine::PostgreSql, "crm"), "crm (PostgreSQL)");
 
-        // A backup from before MySQL and PostgreSQL still reads.
+        // A backup from before PostgreSQL still reads.
         let old = dir.join("old.zip");
         handmade(&old, r#"{"format":1,"zefaro":"1.5.0","created":0,"sites":3,"databases":["blog"]}"#, &[("databases/blog.sql", "x")]);
         let info = inspect(&old).unwrap();
@@ -614,19 +604,19 @@ mod tests {
     #[test]
     fn a_restore_opens_only_the_servers_it_needs() {
         let dir = temp("open");
-        let file = dir.join("mysql-only.zip");
+        let file = dir.join("postgresql-only.zip");
         handmade(
             &file,
-            r#"{"format":2,"zefaro":"1.6.0","created":0,"sites":0,"databases":[],"mysql":["crm"]}"#,
-            &[("databases/mysql/crm.sql", "CREATE TABLE t (id INT);")],
+            r#"{"format":2,"zefaro":"1.6.0","created":0,"sites":0,"databases":[],"postgresql":["crm"]}"#,
+            &[("databases/postgresql/crm.sql", "CREATE TABLE t (id INT);")],
         );
-        // MySQL isn't there to open: the restore says so, and touched nothing else.
+        // PostgreSQL isn't there to open: the restore says so, and touched nothing else.
         let mut servers = Running::new(Vec::new());
         let err = restore_databases(&file, &mut servers, &dir.join("scratch"), &AtomicBool::new(false), |_| {})
             .unwrap_err()
             .to_string();
-        assert!(err.contains("MySQL isn't installed"), "{err}");
-        assert_eq!(servers.opened, [Engine::MySql]);
+        assert!(err.contains("PostgreSQL isn't installed"), "{err}");
+        assert_eq!(servers.opened, [Engine::PostgreSql]);
 
         // Cancelled before it starts: no server is opened at all.
         let mut servers = Running::new(Vec::new());
@@ -655,16 +645,16 @@ mod tests {
         }
     }
 
-    /// MariaDB (Zefaro's installed binaries), MySQL and PostgreSQL (installed
-    /// from their pinned zips, kept in `ZEFARO_MYSQL_ZIP_DIR` and
-    /// `ZEFARO_PG_ZIP_DIR` or downloaded there), each with a temp data folder
-    /// on a spare port. Back up all three, drop the databases, restore, and
-    /// compare checksums. The same name on two servers stays two databases; a
-    /// database that exists is skipped, and a broken dump is dropped again.
+    /// MariaDB (Zefaro's installed binaries) and PostgreSQL (installed from
+    /// its pinned zip, kept in `ZEFARO_PG_ZIP_DIR` or downloaded there), each
+    /// with a temp data folder on a spare port. Back up both, drop the
+    /// databases, restore, and compare checksums. The same name on two servers
+    /// stays two databases; a database that exists is skipped, and a broken
+    /// dump is dropped again.
     #[test]
-    #[ignore = "needs MariaDB installed by Zefaro; installs MySQL and PostgreSQL into temp folders (run with --ignored)"]
+    #[ignore = "needs MariaDB installed by Zefaro; installs PostgreSQL into a temp folder (run with --ignored)"]
     fn live_backup_and_restore_round_trip() {
-        use crate::engine::{mariadb, mysql, postgres};
+        use crate::engine::{mariadb, postgres};
         use std::path::PathBuf;
         let maria_base = mariadb::Layout::standard().base;
         assert!(maria_base.join("bin").join("mariadbd.exe").is_file(), "install MariaDB in Zefaro first");
@@ -679,34 +669,23 @@ mod tests {
             port: 3319,
         };
         mariadb::prepare(&ml, &tmp, true).expect("init MariaDB's temp data folder");
-        let yl = mysql::Layout {
-            base: tmp.join("mysql"),
-            data: tmp.join("mysql-data"),
-            conf: tmp.join("mysql-conf").join("my.ini"),
-            log: tmp.join("mysql.log"),
-            port: 53318,
-        };
-        mysql::prepare(&yl, &zips("ZEFARO_MYSQL_ZIP_DIR"), true).expect("install MySQL");
         let pl = postgres::Layout { base: tmp.join("pg"), data: tmp.join("pg-data"), log: tmp.join("pg.log"), port: 55443 };
         postgres::prepare(&pl, &zips("ZEFARO_PG_ZIP_DIR"), true).expect("install PostgreSQL");
 
         let maria = Client { engine: Engine::MariaDb, bin: maria_base.join("bin"), port: 3319 };
-        let my = Client { engine: Engine::MySql, bin: yl.base.join("bin"), port: 53318 };
         let pg = Client { engine: Engine::PostgreSql, bin: pl.base.join("bin"), port: 55443 };
         let mut servers = TempServers {
             sup: Default::default(),
             specs: vec![
                 (maria.clone(), mariadb::spec(&ml)),
-                (my.clone(), mysql::spec(&yl)),
                 (pg.clone(), postgres::spec(&pl)),
             ],
         };
         // psql connects to the maintenance database; `\\` runs SQL after `\connect`.
         let pg_in = |db: &str, sql: &str| pg.query(&format!("\\connect \"{db}\" \\\\ {sql}")).unwrap();
 
-        // The same data on every server; "shop" exists on all three.
+        // The same data on every server; "shop" exists on both.
         let maria_sums = |c: &Client| c.query("CHECKSUM TABLE shop.orders, `blog-2026`.posts").unwrap();
-        let my_sums = |c: &Client| c.query("CHECKSUM TABLE shop.orders, crm.leads").unwrap();
         let pg_sums = || {
             pg_in("shop", "SELECT md5(string_agg(id || note || coalesce(encode(raw, 'hex'), '-'), ',' ORDER BY id)) FROM orders")
                 + &pg_in("shop", "SELECT last_value FROM orders_id_seq")
@@ -720,16 +699,6 @@ mod tests {
         maria.query("INSERT INTO `blog-2026`.posts VALUES (1, 'halo')").unwrap();
         let maria_expected = maria_sums(&maria);
         servers.close(Engine::MariaDb);
-
-        servers.open(Engine::MySql).unwrap();
-        dbio::create_db(&my, "shop").unwrap();
-        dbio::create_db(&my, "crm").unwrap();
-        my.query("CREATE TABLE shop.orders (id INT PRIMARY KEY, note TEXT, raw BLOB) ENGINE=InnoDB").unwrap();
-        my.query("INSERT INTO shop.orders VALUES (1, 'es teh \u{1F375}', UNHEX('00FF0A0D5C27225C6E')), (2, 'kopi', NULL)").unwrap();
-        my.query("CREATE TABLE crm.leads (id INT PRIMARY KEY, email VARCHAR(120))").unwrap();
-        my.query("INSERT INTO crm.leads VALUES (1, 'a@example.com'), (2, 'b@example.com')").unwrap();
-        let my_expected = my_sums(&my);
-        servers.close(Engine::MySql);
 
         servers.open(Engine::PostgreSql).unwrap();
         dbio::create_db(&pg, "shop").unwrap();
@@ -752,7 +721,7 @@ mod tests {
         .expect("backup");
         // (mariadb-install-db also creates an empty "test" database on Windows.)
         assert!(m.databases.contains(&"shop".into()) && m.databases.contains(&"blog-2026".into()), "{m:?}");
-        assert_eq!((m.mysql.as_slice(), m.postgresql.as_slice(), m.format), (&["crm".to_owned(), "shop".to_owned()][..], &["shop".to_owned()][..], 2));
+        assert_eq!((m.postgresql.as_slice(), m.format), (&["shop".to_owned()][..], 2));
         assert_eq!(seen, m.labels());
         assert!(ENGINES.iter().all(|e| !servers.sup.is_running(e.service_id())), "each server is stopped after use");
         let info = inspect(&file).unwrap();
@@ -762,7 +731,7 @@ mod tests {
         // Everything exists: nothing is loaded, nothing is changed.
         let r = restore_databases(&file, &mut servers, &tmp.join("scratch"), &never, |_| {}).unwrap();
         assert!(r.loaded.is_empty(), "{r:?}");
-        for l in ["shop (MariaDB)", "crm (MySQL)", "shop (MySQL)", "shop (PostgreSQL)"] {
+        for l in ["shop (MariaDB)", "shop (PostgreSQL)"] {
             assert!(r.skipped.contains(&l.to_owned()), "{l} in {r:?}");
         }
 
@@ -771,24 +740,17 @@ mod tests {
         dbio::drop_db(&maria, "shop").unwrap();
         dbio::drop_db(&maria, "blog-2026").unwrap();
         servers.close(Engine::MariaDb);
-        servers.open(Engine::MySql).unwrap();
-        dbio::drop_db(&my, "shop").unwrap();
-        dbio::drop_db(&my, "crm").unwrap();
-        servers.close(Engine::MySql);
         servers.open(Engine::PostgreSql).unwrap();
         dbio::drop_db(&pg, "shop").unwrap();
         servers.close(Engine::PostgreSql);
 
         let r = restore_databases(&file, &mut servers, &tmp.join("scratch"), &never, |_| {}).unwrap();
-        for l in ["shop (MariaDB)", "blog-2026 (MariaDB)", "crm (MySQL)", "shop (MySQL)", "shop (PostgreSQL)"] {
+        for l in ["shop (MariaDB)", "blog-2026 (MariaDB)", "shop (PostgreSQL)"] {
             assert!(r.loaded.contains(&l.to_owned()), "{l} in {r:?}");
         }
         servers.open(Engine::MariaDb).unwrap();
         assert_eq!(maria_sums(&maria), maria_expected, "MariaDB data matches");
         servers.close(Engine::MariaDb);
-        servers.open(Engine::MySql).unwrap();
-        assert_eq!(my_sums(&my), my_expected, "MySQL data matches");
-        servers.close(Engine::MySql);
         servers.open(Engine::PostgreSql).unwrap();
         assert_eq!(pg_sums(), pg_expected, "PostgreSQL data and sequence match");
         servers.close(Engine::PostgreSql);

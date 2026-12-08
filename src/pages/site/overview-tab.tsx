@@ -78,9 +78,6 @@ const messages = defineMessages({
         mariadb: "MariaDB isn't running. Start it on the Services page, or here.",
         start: "Start MariaDB",
         started: "MariaDB started",
-        mysql: "MySQL isn't running. Start it on the Services page, or here.",
-        startMysql: "Start MySQL",
-        startedMysql: "MySQL started",
         postgres: "PostgreSQL isn't running. Start it on the Services page, or here.",
         startPostgres: "Start PostgreSQL",
         startedPostgres: "PostgreSQL started",
@@ -194,9 +191,6 @@ const messages = defineMessages({
         mariadb: "MariaDB belum berjalan. Mulai di halaman Layanan, atau di sini.",
         start: "Mulai MariaDB",
         started: "MariaDB dimulai",
-        mysql: "MySQL belum berjalan. Mulai di halaman Layanan, atau di sini.",
-        startMysql: "Mulai MySQL",
-        startedMysql: "MySQL dimulai",
         postgres: "PostgreSQL belum berjalan. Mulai di halaman Layanan, atau di sini.",
         startPostgres: "Mulai PostgreSQL",
         startedPostgres: "PostgreSQL dimulai",
@@ -334,17 +328,13 @@ export function OverviewTab({
 
   if (!overview.database.connected) {
     const f = t.fix.dbDown;
-    // MariaDB and MySQL share the mysql driver; they differ by port.
-    const onMysql = mysqlLike && d.databasePort === String(info.mysqlPort);
     const down = !local
       ? null
-      : mysqlLike && onMysql && !info.mysqlRunning
-        ? { id: "mysql", note: f.mysql, label: f.startMysql, done: f.startedMysql }
-        : mysqlLike && !onMysql && !info.mariadbRunning
-          ? { id: "mariadb", note: f.mariadb, label: f.start, done: f.started }
-          : d.databaseDriver === "pgsql" && !info.postgresRunning
-            ? { id: "postgresql", note: f.postgres, label: f.startPostgres, done: f.startedPostgres }
-            : null;
+      : mysqlLike && !info.mariadbRunning
+        ? { id: "mariadb", note: f.mariadb, label: f.start, done: f.started }
+        : d.databaseDriver === "pgsql" && !info.postgresRunning
+          ? { id: "postgresql", note: f.postgres, label: f.startPostgres, done: f.startedPostgres }
+          : null;
     warnings.push({
       id: "db",
       icon: "database",

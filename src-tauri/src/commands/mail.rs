@@ -119,7 +119,6 @@ fn validate(s: &MailpitConfig, cfg: &ZefaroConfig) -> AppResult<()> {
         (cfg.nginx.http_port, "nginx (HTTP)"),
         (cfg.nginx.https_port, "nginx (HTTPS)"),
         (mariadb::port(), "MariaDB"),
-        (crate::engine::mysql::port(), "MySQL"),
         (redis::PORT, "Redis"),
         (crate::engine::postgres::port(), "PostgreSQL"),
         (crate::engine::dns::PORT, "DNS"),

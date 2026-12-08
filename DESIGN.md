@@ -72,10 +72,11 @@ The four brand colours, set by the project owner:
 - Settings pages share one layout: back link, title, grouped rows, sticky save
   bar, generated-file viewer. A row has its name and at most one short line on what it
   does; when the name says it all, no line.
-- The app's Settings page is split into three tabs (General, Updates and backup, HTTPS and
-  system) so each fits the default 1000 x 680 window without scrolling. A tab that hides
-  something needing attention (an update, an untrusted certificate authority) carries a
-  small warning dot.
+- The app's Settings page is split into three tabs (General, Backup, System) so each fits the default
+  1000 x 680 window without scrolling. General opens with one card for Zefaro's own version (what the last check
+  found, the one action for it, and check on startup), then Appearance and Behaviour. Settings rows are text
+  only, without icons; status rows (a backup's result) keep one. A tab that hides something needing attention
+  (an update, an untrusted certificate authority) carries a small warning dot.
 
 ## Layout
 

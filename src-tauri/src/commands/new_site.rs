@@ -4,7 +4,7 @@
 
 use super::blocking;
 use crate::engine::laravel::{self, JobHandle, SiteJob};
-use crate::engine::{dbio, laravel_cli, mariadb, mysql, node, paths, php, postgres, process, supervisor};
+use crate::engine::{dbio, laravel_cli, mariadb, node, paths, php, postgres, process, supervisor};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
@@ -37,7 +37,7 @@ pub struct NewSite {
     pub auth: bool,
     pub teams: bool,
     pub livewire_class: bool,
-    /// "sqlite" | "mariadb" | "mysql" | "pgsql"
+    /// "sqlite" | "mariadb" | "pgsql"
     pub database: String,
     /// "pest" | "phpunit"
     pub testing: String,
@@ -67,10 +67,6 @@ pub struct NewSiteDefaults {
     pub rust: Option<String>,
     pub rust_ok: bool,
     pub mariadb_running: bool,
-    pub mysql_running: bool,
-    /// MySQL is downloaded; its first start otherwise downloads it.
-    pub mysql_installed: bool,
-    pub mysql_download_mb: u32,
     pub postgres_running: bool,
     /// PostgreSQL is downloaded; its first start otherwise downloads it.
     pub postgres_installed: bool,
@@ -106,9 +102,6 @@ pub async fn new_site_defaults(state: State<'_, AppState>) -> AppResult<NewSiteD
             node: node::is_installed(&cfg.node_default).then(|| cfg.node_default.clone()),
             git,
             mariadb_running: supervisor::port_open(mariadb::port()),
-            mysql_running: supervisor::port_open(mysql::port()),
-            mysql_installed: mysql::installed(&mysql::Layout::standard()),
-            mysql_download_mb: mysql::DOWNLOAD_MB,
             postgres_running: supervisor::port_open(postgres::port()),
             postgres_installed: postgres::installed(&postgres::Layout::standard()),
             postgres_download_mb: postgres::DOWNLOAD_MB,
@@ -208,7 +201,6 @@ pub fn installer_args(o: &NewSite) -> Vec<String> {
         "--database={}",
         match o.database.as_str() {
             "mariadb" => "mariadb",
-            "mysql" => "mysql",
             "pgsql" => "pgsql",
             _ => "sqlite",
         }
@@ -274,12 +266,6 @@ pub fn new_site_create(options: NewSite, app: AppHandle, state: State<AppState>)
         return Err(AppError::msg(crate::tr!(
             "Start MariaDB first (Services → MariaDB).",
             "Mulai MariaDB terlebih dahulu (Layanan → MariaDB)."
-        )));
-    }
-    if o.database == "mysql" && !supervisor::port_open(mysql::port()) {
-        return Err(AppError::msg(crate::tr!(
-            "Start MySQL first (Services → MySQL).",
-            "Mulai MySQL terlebih dahulu (Layanan → MySQL)."
         )));
     }
     if o.database == "pgsql" && !supervisor::port_open(postgres::port()) {
@@ -600,21 +586,6 @@ fn create(state: &AppState, job: &JobHandle, o: &NewSite, target: &NewSiteTarget
             ));
         }
     }
-    if o.database == "mysql" {
-        let my = mysql::Layout::standard();
-        if mysql::database_exists(&my, &target.database)? {
-            job.line(crate::tr!(
-                format!("Using the existing MySQL database {}.", target.database),
-                format!("Memakai database MySQL {} yang sudah ada.", target.database)
-            ));
-        } else {
-            mysql::create_database(&my, &target.database)?;
-            job.line(crate::tr!(
-                format!("Created the MySQL database {}.", target.database),
-                format!("Database MySQL {} dibuat.", target.database)
-            ));
-        }
-    }
     if o.database == "mariadb" {
         let client = dbio::Client::standard();
         if dbio::exists(&client, &target.database)? {
@@ -673,7 +644,6 @@ fn create(state: &AppState, job: &JobHandle, o: &NewSite, target: &NewSiteTarget
     }
     let db_port = match o.database.as_str() {
         "mariadb" => Some(mariadb::port()),
-        "mysql" => Some(mysql::port()),
         "pgsql" => Some(postgres::port()),
         _ => None,
     };
@@ -748,8 +718,6 @@ mod tests {
         }
         let o = NewSite { database: "pgsql".into(), ..options() };
         assert!(installer_args(&o).contains(&"--database=pgsql".to_owned()));
-        let o = NewSite { database: "mysql".into(), ..options() };
-        assert!(installer_args(&o).contains(&"--database=mysql".to_owned()));
         let o = NewSite { kit: "react".into(), auth: false, teams: true, ..options() };
         let args = installer_args(&o);
         assert!(args.contains(&"--no-authentication".to_owned()));

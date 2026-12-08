@@ -281,11 +281,11 @@ pub struct ZefaroConfig {
     pub php: PhpConfig,
     /// Serve phpMyAdmin at phpmyadmin.<tld>.
     pub phpmyadmin: bool,
-    /// Serve Adminer at adminer.<tld>.
-    pub adminer: bool,
     pub nginx: NginxConfig,
     /// Active Node.js major line (e.g. "24"); empty until one is installed.
     pub node_default: String,
+    /// Active Python line (e.g. "3.13"); empty until one is installed.
+    pub python_default: String,
     pub mailpit: MailpitConfig,
     /// Interface language: "system" (follow Windows), "en" or "id".
     pub language: String,
@@ -308,7 +308,6 @@ pub struct ZefaroConfig {
     pub autostart: Vec<String>,
     /// Database servers' settings, from the gear on each card.
     pub mariadb: DbTuning,
-    pub mysql: DbTuning,
     #[serde(default = "postgres_tuning")]
     pub postgres: DbTuning,
     /// Backups Zefaro makes by itself, from Settings → Updates and backup.
@@ -347,9 +346,9 @@ impl Default for ZefaroConfig {
             default_php: "8.3".into(),
             php: PhpConfig::default(),
             phpmyadmin: false,
-            adminer: false,
             nginx: NginxConfig::default(),
             node_default: String::new(),
+            python_default: String::new(),
             mailpit: MailpitConfig::default(),
             language: "system".into(),
             close_to_tray: true,
@@ -361,7 +360,6 @@ impl Default for ZefaroConfig {
             dumps: false,
             autostart: Vec::new(),
             mariadb: DbTuning::mysql_default(),
-            mysql: DbTuning::mysql_default(),
             postgres: DbTuning::postgres_default(),
             backup_schedule: BackupSchedule::default(),
             notify_errors: true,
@@ -405,9 +403,8 @@ pub fn load() -> ZefaroConfig {
 /// The port each database server listens on, from its settings (0: its
 /// default). Every place that connects reads it through `<engine>::port()`.
 pub fn apply_ports(cfg: &ZefaroConfig) {
-    use crate::engine::{mariadb, mysql, postgres};
+    use crate::engine::{mariadb, postgres};
     mariadb::set_port(cfg.mariadb.port_or(mariadb::DEFAULT_PORT));
-    mysql::set_port(cfg.mysql.port_or(mysql::DEFAULT_PORT));
     postgres::set_port(cfg.postgres.port_or(postgres::DEFAULT_PORT));
 }
 

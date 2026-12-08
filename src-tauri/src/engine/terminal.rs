@@ -80,6 +80,11 @@ pub fn search_path(php_line: Option<&str>) -> OsString {
     if node::is_installed(&cfg.node_default) {
         dirs.push(node::dir(&cfg.node_default));
     }
+    if crate::engine::python::is_installed(&cfg.python_default) {
+        let python = crate::engine::python::dir(&cfg.python_default);
+        dirs.push(python.join("Scripts"));
+        dirs.push(python);
+    }
     if let Some(existing) = std::env::var_os("PATH") {
         dirs.extend(std::env::split_paths(&existing));
     }

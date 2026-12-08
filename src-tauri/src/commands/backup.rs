@@ -1,5 +1,5 @@
 //! Back up and restore Zefaro (Settings page): the sites and settings, and the
-//! databases of MariaDB, MySQL and PostgreSQL, in one zip file. Both run as a background job with
+//! databases of MariaDB and PostgreSQL, in one zip file. Both run as a background job with
 //! progress and cancel, polled with `backup_job` like the database export.
 
 use super::{blocking, services};
@@ -142,7 +142,7 @@ pub async fn backup_inspect(path: String) -> AppResult<Contents> {
 }
 
 /// Make a backup at `path`; with `databases`, every database of each
-/// installed server (MariaDB, MySQL, PostgreSQL) goes in.
+/// installed server (MariaDB, PostgreSQL) goes in.
 #[tauri::command]
 pub fn backup_start(app: AppHandle, path: String, databases: bool) -> AppResult<()> {
     start_backup(&app, PathBuf::from(path), databases)

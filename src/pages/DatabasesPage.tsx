@@ -50,11 +50,10 @@ import { messages } from "./DatabasesPage.i18n";
 /** The servers the page manages, in the order of their tabs. */
 export const DB_ENGINES: { id: DbEngine; name: string }[] = [
   { id: "mariadb", name: "MariaDB" },
-  { id: "mysql", name: "MySQL" },
   { id: "postgresql", name: "PostgreSQL" },
 ];
 /** Shown in the description until the overview arrives. */
-const DEFAULT_PORT: Record<DbEngine, number> = { mariadb: 3306, mysql: 3307, postgresql: 5432 };
+const DEFAULT_PORT: Record<DbEngine, number> = { mariadb: 3306, postgresql: 5432 };
 const engineName = (e: DbEngine) => DB_ENGINES.find((x) => x.id === e)?.name ?? e;
 
 const POLL_MS = 500;

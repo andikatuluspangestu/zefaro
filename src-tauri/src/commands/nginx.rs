@@ -56,7 +56,6 @@ fn view(cfg: &ZefaroConfig, sup: &Supervisor) -> NginxSettingsView {
 fn reserved(cfg: &ZefaroConfig) -> Vec<(u16, String)> {
     let mut out = vec![
         (mariadb::port(), "MariaDB".to_owned()),
-        (crate::engine::mysql::port(), "MySQL".to_owned()),
         (redis::PORT, "Redis".to_owned()),
         (crate::engine::postgres::port(), "PostgreSQL".to_owned()),
     ];

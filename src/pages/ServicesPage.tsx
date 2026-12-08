@@ -7,8 +7,8 @@ import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { NginxSettingsPage } from "@/pages/NginxSettingsPage";
 import { PhpPage } from "@/pages/PhpPage";
-import { DnsSettingsPage } from "@/pages/DnsSettingsPage";
 import { NodePage } from "@/pages/NodePage";
+import { PythonPage } from "@/pages/PythonPage";
 import { DB_ENGINES, DatabasesPage } from "@/pages/DatabasesPage";
 import { DbServerSettingsPage } from "@/pages/DbServerSettingsPage";
 import { MailpitSettingsPage } from "@/pages/MailpitSettingsPage";
@@ -58,16 +58,17 @@ const messages = defineMessages({
     runningOn: (name: string, port: number | null | undefined) => `${name} is running on :${port}`,
     stopped: (name: string) => `${name} stopped`,
     dnsRemoved: "Removed the *.test rule from Windows.",
-    coreRunning: "The web server is running",
-    coreStopped: "The web server stopped",
+    coreRunning: "Everything is running",
+    coreStopped: "Everything stopped",
     description: "Start and stop what your sites need in the background.",
-    startWeb: "Start web server",
-    stopWeb: "Stop web server",
+    startWeb: "Start All",
+    stopWeb: "Stop All",
     noPhp: "No PHP version is installed yet.",
     installPhp: "Install PHP",
     phpVersions: "PHP versions",
     dnsSettings: "DNS settings",
     nodeVersions: "Node.js versions",
+    pythonVersions: "Python versions",
     mailpitSettings: "Mailpit settings",
   },
   id: {
@@ -101,16 +102,17 @@ const messages = defineMessages({
     runningOn: (name: string, port: number | null | undefined) => `${name} berjalan di :${port}`,
     stopped: (name: string) => `${name} dihentikan`,
     dnsRemoved: "Aturan *.test sudah dihapus dari Windows.",
-    coreRunning: "Server web berjalan",
-    coreStopped: "Server web dihentikan",
+    coreRunning: "Semuanya berjalan",
+    coreStopped: "Semuanya dihentikan",
     description: "Mulai dan hentikan yang dibutuhkan situs Anda di latar belakang.",
-    startWeb: "Jalankan server web",
-    stopWeb: "Hentikan server web",
+    startWeb: "Mulai Semua",
+    stopWeb: "Hentikan Semua",
     noPhp: "Belum ada versi PHP yang terpasang.",
     installPhp: "Instal PHP",
     phpVersions: "Versi PHP",
     dnsSettings: "Pengaturan DNS",
     nodeVersions: "Versi Node.js",
+    pythonVersions: "Versi Python",
     mailpitSettings: "Pengaturan Mailpit",
   },
 });
@@ -323,7 +325,7 @@ export function ServicesPage() {
   /** The service list, or the page a row's gear opened. */
   const t = useT(messages);
   const cm = useT(common);
-  const [view, setView] = useState<"list" | "nginx" | "php" | "dns" | "node" | "db" | "dbserver" | "mail">("list");
+  const [view, setView] = useState<"list" | "nginx" | "php" | "node" | "python" | "db" | "dbserver" | "mail">("list");
   /** The server the Databases page opens on. */
   const [dbEngine, setDbEngine] = useState<DbEngine>("mariadb");
   const [services, setServices] = useState<Service[] | null>(null);
@@ -399,13 +401,20 @@ export function ServicesPage() {
   };
 
   // The web server as one unit: background processes only, not programs like Node.js.
-  const core = services?.filter((s) => s.category === "core" && s.available && !s.tool) ?? [];
+  // Start All: nginx, PHP, DNS, MariaDB and phpMyAdmin. Other databases, Redis and Mailpit start on their own switches.
+  const core =
+    services?.filter(
+      (s) =>
+        s.available && !s.tool && (s.category === "core" || s.id === "mariadb" || s.id === "phpmyadmin"),
+    ) ?? [];
   const webRunning = core.some((s) => s.status === "running");
+  // Dependencies first: PHP and MariaDB, then nginx, then phpMyAdmin (a site served through nginx).
+  const rank = (s: Service) => (isPhp(s) ? 0 : s.id === "dns" ? 1 : s.id === "mariadb" ? 2 : s.id === "nginx" ? 3 : 4);
 
   const startAll = async () => {
     setBulk(true);
     // PHP listeners first, so nginx never proxies to a port nobody serves.
-    const order = [...core.filter(isPhp), ...core.filter((s) => !isPhp(s))];
+    const order = [...core].sort((a, b) => rank(a) - rank(b));
     let ok = 0;
     for (const s of order) {
       if (s.status === "running") ok++;
@@ -417,7 +426,7 @@ export function ServicesPage() {
 
   const stopAll = async () => {
     setBulk(true);
-    const order = [...core.filter((s) => !isPhp(s)), ...core.filter(isPhp)];
+    const order = [...core].sort((a, b) => rank(b) - rank(a));
     for (const s of order) {
       if (s.status !== "stopped") await act(s, false, true);
     }
@@ -432,10 +441,8 @@ export function ServicesPage() {
   const backLabel = cm.nav.services;
   if (view === "nginx") return <NginxSettingsPage backLabel={backLabel} onBack={back} />;
   if (view === "php") return <PhpPage backLabel={backLabel} onBack={back} />;
-  if (view === "dns") {
-    return <DnsSettingsPage backLabel={backLabel} onBack={back} />;
-  }
   if (view === "node") return <NodePage backLabel={backLabel} onBack={back} />;
+  if (view === "python") return <PythonPage backLabel={backLabel} onBack={back} />;
   if (view === "db") return <DatabasesPage engine={dbEngine} backLabel={backLabel} onBack={back} />;
   if (view === "dbserver") {
     return <DbServerSettingsPage engine={dbEngine} backLabel={backLabel} onBack={back} onManage={() => setView("db")} />;
@@ -448,10 +455,7 @@ export function ServicesPage() {
       s={s}
       busy={busy.has(s.id)}
       progress={progress[s.id]}
-      onStart={() =>
-        // DNS without the Windows rule can't work yet: set it up first.
-        s.id === "dns" && s.setup ? setView("dns") : act(s, true)
-      }
+      onStart={() => act(s, true)}
       onStop={() => act(s, false)}
       onRemoveSetup={() => removeDns(s)}
       onSettings={
@@ -459,10 +463,10 @@ export function ServicesPage() {
           ? () => setView("nginx")
           : isPhp(s)
             ? () => setView("php")
-            : s.id === "dns"
-              ? () => setView("dns")
-              : s.id === "node"
+            : s.id === "node"
                 ? () => setView("node")
+                : s.id === "python"
+                  ? () => setView("python")
                 : isDbEngine(s.id)
                   ? () => {
                       setDbEngine(s.id as DbEngine);
@@ -473,7 +477,7 @@ export function ServicesPage() {
                     : undefined
       }
       settingsLabel={
-        isPhp(s) ? t.phpVersions : s.id === "dns" ? t.dnsSettings : s.id === "node" ? t.nodeVersions : s.id === "mailpit" ? t.mailpitSettings : undefined
+        isPhp(s) ? t.phpVersions : s.id === "node" ? t.nodeVersions : s.id === "python" ? t.pythonVersions : s.id === "mailpit" ? t.mailpitSettings : undefined
       }
     />
   );
@@ -482,7 +486,7 @@ export function ServicesPage() {
     ? [
         {
           id: "web" as const,
-          rows: services.filter((s) => s.category === "core" && !isTool(s)),
+          rows: services.filter((s) => s.category === "core" && !isTool(s) && s.id !== "dns"),
           noPhp: !services.some(isPhp),
         },
         { id: "database" as const, rows: services.filter((s) => s.category === "database"), noPhp: false },

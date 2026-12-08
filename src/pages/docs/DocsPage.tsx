@@ -34,7 +34,7 @@ const messages = defineMessages({
 const SECTIONS_BY_LANG = { en: SECTIONS, id: SECTIONS_ID } as const;
 
 /** Section icons that live in Font Awesome's brands set. */
-const BRAND_ICONS = new Set(["php", "node-js"]);
+const BRAND_ICONS = new Set(["php", "node-js", "python"]);
 
 /** Sections by their table-of-contents heading, in page order. */
 const groupsOf = (sections: DocSection[]) =>

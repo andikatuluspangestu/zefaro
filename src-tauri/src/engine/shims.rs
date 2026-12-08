@@ -2,8 +2,7 @@
 //! (the one "Add to PATH" adds), next to the PHP and Node.js shims:
 //!
 //! - `mariadb`, `mysql`, `mariadb-dump`, `mysqldump`, `mariadb-admin`: connect
-//!   to Zefaro's MariaDB on 127.0.0.1 as root unless told otherwise. With
-//!   `-P 3307` they reach Zefaro's MySQL instead.
+//!   to Zefaro's MariaDB on 127.0.0.1 as root unless told otherwise.
 //! - `redis-cli`: connects to Zefaro's Redis.
 //! - `nginx`: runs against Zefaro's generated config, for `-t`, `-T`, `-v`, `-V`
 //!   and `-s reload` only. Starting or stopping nginx stays with the Services
@@ -220,11 +219,6 @@ mod tests {
         if crate::engine::supervisor::port_open(mariadb::port()) {
             let (ok, out) = run_bat(&bin.join("mariadb.bat"), &["-N", "-e", "SELECT 40+2"]);
             assert!(ok && out.trim().ends_with("42"), "mariadb -e: {out}");
-        }
-        // And MySQL with its port; the later --port wins.
-        if crate::engine::supervisor::port_open(crate::engine::mysql::port()) {
-            let (ok, out) = run_bat(&bin.join("mysql.bat"), &["-P", "3307", "-N", "-e", "SELECT VERSION()"]);
-            assert!(ok && out.trim().ends_with(crate::engine::mysql::VERSION), "mysql -P 3307: {out}");
         }
         let _ = fs::remove_dir_all(&bin);
     }

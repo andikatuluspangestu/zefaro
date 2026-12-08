@@ -1,14 +1,14 @@
-//! Databases page: list, create and drop the databases of MariaDB, MySQL and
+//! Databases page: list, create and drop the databases of MariaDB and
 //! PostgreSQL, and export or import them — built for multi-gigabyte dumps.
 //!
 //! Export and import stream through each server's own clients (`mariadb-dump`
-//! and `mariadb`, `mysqldump` and `mysql`, `pg_dump` and `psql` or
+//! and `mariadb`, `pg_dump` and `psql` or
 //! `pg_restore`): data flows between the server and the file in 1 MB chunks,
 //! so a 50 GB database needs no more memory than a 5 MB one. Both report
 //! progress as they go and can be cancelled at any chunk.
 
 use crate::engine::dumpfilter::{PgFilter, Router};
-use crate::engine::{mariadb, mysql, postgres, process};
+use crate::engine::{mariadb, postgres, process};
 use crate::error::{AppError, AppResult};
 use flate2::read::MultiGzDecoder;
 use flate2::write::GzEncoder;
@@ -31,7 +31,6 @@ const PG_SYSTEM: &[&str] = &["postgres", "template0", "template1"];
 #[serde(rename_all = "lowercase")]
 pub enum Engine {
     MariaDb,
-    MySql,
     PostgreSql,
 }
 
@@ -39,7 +38,6 @@ impl Engine {
     pub fn name(self) -> &'static str {
         match self {
             Engine::MariaDb => "MariaDB",
-            Engine::MySql => "MySQL",
             Engine::PostgreSql => "PostgreSQL",
         }
     }
@@ -47,7 +45,6 @@ impl Engine {
     pub fn service_id(self) -> &'static str {
         match self {
             Engine::MariaDb => mariadb::SERVICE_ID,
-            Engine::MySql => mysql::SERVICE_ID,
             Engine::PostgreSql => postgres::SERVICE_ID,
         }
     }
@@ -55,7 +52,6 @@ impl Engine {
     pub fn port(self) -> u16 {
         match self {
             Engine::MariaDb => mariadb::port(),
-            Engine::MySql => mysql::port(),
             Engine::PostgreSql => postgres::port(),
         }
     }
@@ -64,7 +60,6 @@ impl Engine {
     pub fn data_dir(self) -> PathBuf {
         match self {
             Engine::MariaDb => mariadb::Layout::standard().data,
-            Engine::MySql => mysql::Layout::standard().data,
             Engine::PostgreSql => postgres::Layout::standard().data,
         }
     }
@@ -101,7 +96,6 @@ impl Client {
     pub fn of(engine: Engine) -> Self {
         let base = match engine {
             Engine::MariaDb => mariadb::Layout::standard().base,
-            Engine::MySql => mysql::Layout::standard().base,
             Engine::PostgreSql => postgres::Layout::standard().base,
         };
         Self { engine, bin: base.join("bin"), port: engine.port() }
@@ -116,8 +110,6 @@ impl Client {
         match (self.engine, tool) {
             (Engine::MariaDb, Tool::Client) => "mariadb.exe",
             (Engine::MariaDb, Tool::Dump) => "mariadb-dump.exe",
-            (Engine::MySql, Tool::Client) => "mysql.exe",
-            (Engine::MySql, Tool::Dump) => "mysqldump.exe",
             (Engine::PostgreSql, Tool::Client) => "psql.exe",
             (Engine::PostgreSql, Tool::Dump) => "pg_dump.exe",
             (Engine::PostgreSql, Tool::Restore) => "pg_restore.exe",
@@ -140,7 +132,7 @@ impl Client {
             "--user=root".to_owned(),
             // Loopback only: TLS adds nothing here, and with root's empty
             // password the client warns on every connection.
-            if self.engine == Engine::MySql { "--ssl-mode=DISABLED" } else { "--skip-ssl" }.to_owned(),
+            "--skip-ssl".to_owned(),
             "--default-character-set=utf8mb4".to_owned(),
             // Rows with large BLOBs or long multi-row INSERTs.
             "--max-allowed-packet=1G".to_owned(),
@@ -263,25 +255,11 @@ pub fn list(c: &Client) -> AppResult<Vec<DbInfo>> {
     if c.engine == Engine::PostgreSql {
         return list_pg(c);
     }
-    let sql = if c.engine == Engine::MySql {
-        // MySQL's table sizes come from InnoDB statistics that lag behind (an
-        // import of 12 MB still shows 64 KB). The tablespace files' sizes are
-        // always current: one .ibd per table, named `db/table` (`_` is escaped
-        // for LIKE).
-        "SELECT s.schema_name, \
-           COALESCE((SELECT SUM(ts.ALLOCATED_SIZE) FROM information_schema.INNODB_TABLESPACES ts \
-             WHERE ts.NAME LIKE CONCAT(REPLACE(s.schema_name, '_', '|_'), '/%') ESCAPE '|'), 0), \
-           (SELECT COUNT(*) FROM information_schema.tables t WHERE t.table_schema = s.schema_name) \
-         FROM information_schema.schemata s \
-         WHERE s.schema_name NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys') \
-         ORDER BY s.schema_name"
-    } else {
-        "SELECT s.schema_name, COALESCE(SUM(t.data_length + t.index_length), 0), COUNT(t.table_name) \
+    let sql = "SELECT s.schema_name, COALESCE(SUM(t.data_length + t.index_length), 0), COUNT(t.table_name) \
          FROM information_schema.schemata s \
          LEFT JOIN information_schema.tables t ON t.table_schema = s.schema_name \
          WHERE s.schema_name NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys') \
-         GROUP BY s.schema_name ORDER BY s.schema_name"
-    };
+         GROUP BY s.schema_name ORDER BY s.schema_name";
     Ok(parse_rows(&c.query(sql)?))
 }
 
@@ -436,7 +414,7 @@ pub fn export(
                 db,
             ]);
         }
-        engine => {
+        Engine::MariaDb => {
             cmd.args([
                 // A consistent snapshot without locking tables (InnoDB).
                 "--single-transaction",
@@ -447,10 +425,6 @@ pub fn export(
                 "--events",
                 "--hex-blob",
             ]);
-            if engine == Engine::MySql {
-                // GTIDs are off in Zefaro's MySQL; never write SET @@GLOBAL.GTID_PURGED.
-                cmd.arg("--set-gtid-purged=OFF");
-            }
             cmd.arg(db);
         }
     }
@@ -594,10 +568,10 @@ pub fn check_flavor(engine: Engine, flavor: &Flavor) -> AppResult<()> {
     let server = engine.name();
     match (engine, flavor) {
         (Engine::PostgreSql, Flavor::MySql) => Err(AppError::msg(crate::tr!(
-            "This is a MySQL or MariaDB dump, which PostgreSQL can't load. Import it into MariaDB or MySQL instead.",
-            "Ini dump MySQL atau MariaDB, yang tidak bisa dimuat oleh PostgreSQL. Impor ke MariaDB atau MySQL saja."
+            "This is a MySQL or MariaDB dump, which PostgreSQL can't load. Import it into MariaDB instead.",
+            "Ini dump MySQL atau MariaDB, yang tidak bisa dimuat oleh PostgreSQL. Impor ke MariaDB saja."
         ))),
-        (Engine::MariaDb | Engine::MySql, Flavor::Postgres | Flavor::PgCluster | Flavor::PgCustom) => {
+        (Engine::MariaDb, Flavor::Postgres | Flavor::PgCluster | Flavor::PgCustom) => {
             Err(AppError::msg(crate::tr!(
                 format!("This is a PostgreSQL dump, which {server} can't load. Import it into PostgreSQL instead."),
                 format!("Ini dump PostgreSQL, yang tidak bisa dimuat oleh {server}. Impor ke PostgreSQL saja.")
@@ -991,7 +965,6 @@ mod tests {
             assert!(size > 0 && is_gzip(&file).unwrap() == gzip);
             let scanned = scan(Engine::PostgreSql, &file).unwrap();
             assert!(scanned.origin.as_deref().unwrap().starts_with("PostgreSQL 18"), "{scanned:?}");
-            assert!(scan(Engine::MySql, &file).is_err(), "MySQL refuses a PostgreSQL dump");
             let target = if gzip { "from_gz" } else { "from_sql" };
             create_db(&c, target).unwrap();
             let mut last = 0;
@@ -1058,110 +1031,6 @@ mod tests {
         let names: Vec<String> = list(&c).unwrap().into_iter().map(|d| d.name).collect();
         assert_eq!(names, ["Mixed-Case", "from_all", "from_create", "from_custom", "from_gz", "from_sql", "src"]);
         sup.stop(postgres::SERVICE_ID).unwrap();
-        let _ = fs::remove_dir_all(&root);
-    }
-
-    /// A real MySQL (installed from the pinned zip into a temp folder; the zip
-    /// is kept in `ZEFARO_MYSQL_ZIP_DIR`, or downloaded there), on a spare port:
-    /// fresh sizes in the list, export as .sql and .sql.gz with MySQL's own
-    /// mysqldump and import both, load a MariaDB dump, refuse a PostgreSQL one.
-    #[test]
-    #[ignore = "installs MySQL into a temp folder (run with --ignored)"]
-    fn live_mysql_export_import_round_trip() {
-        use crate::engine::supervisor::Supervisor;
-        let root = std::env::temp_dir().join(format!("zefaro-dbio-mysql-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
-        let scratch = std::env::var_os("ZEFARO_MYSQL_ZIP_DIR").map(PathBuf::from).unwrap_or_else(|| root.join("dl"));
-        let l = mysql::Layout {
-            base: root.join("mysql"),
-            data: root.join("data"),
-            conf: root.join("conf").join("my.ini"),
-            log: root.join("mysql.log"),
-            port: 53308,
-        };
-        mysql::prepare(&l, &scratch, true).expect("install MySQL");
-        let sup = Supervisor::default();
-        sup.start(mysql::spec(&l)).expect("start MySQL");
-        let c = Client { engine: Engine::MySql, bin: l.base.join("bin"), port: 53308 };
-        assert!(c.installed());
-        assert!(list(&c).unwrap().is_empty(), "MySQL's own databases are hidden");
-
-        create_db(&c, "src").unwrap();
-        c.query(
-            "USE src; \
-             CREATE TABLE src.t (id INT PRIMARY KEY, body TEXT, bin BLOB, KEY(id)) ENGINE=InnoDB; \
-             CREATE TABLE src.child (id INT PRIMARY KEY, t_id INT, FOREIGN KEY (t_id) REFERENCES src.t(id)); \
-             CREATE VIEW src.v AS SELECT COUNT(*) AS n FROM src.t; \
-             SET SESSION cte_max_recursion_depth = 100000; \
-             INSERT INTO src.t (id, body, bin) \
-             SELECT i, REPEAT(SHA2(i, 256), 10), UNHEX('00FF0A0D5C27225C6E') FROM \
-             (WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) SELECT i FROM n) AS seq; \
-             INSERT INTO src.child SELECT id, id FROM src.t WHERE id % 7 = 0;",
-        )
-        .unwrap();
-        let info = list(&c).unwrap();
-        let src = info.iter().find(|d| d.name == "src").unwrap();
-        assert_eq!(src.tables, 3, "two tables and a view: {src:?}");
-        assert!(src.size > 1_000_000, "sizes are current right after an insert: {src:?}");
-        // In a tablespace name `_` mustn't match any character.
-        create_db(&c, "shop-2026_x").unwrap();
-        create_db(&c, "shop-2026xx").unwrap();
-        c.query("CREATE TABLE `shop-2026xx`.orders (id INT PRIMARY KEY)").unwrap();
-        let info = list(&c).unwrap();
-        let size = |n: &str| info.iter().find(|d| d.name == n).unwrap().size;
-        assert!(size("shop-2026xx") > 0 && size("shop-2026_x") == 0, "{info:?}");
-        drop_db(&c, "shop-2026_x").unwrap();
-        drop_db(&c, "shop-2026xx").unwrap();
-        let checksum = |db: &str| c.query(&format!("CHECKSUM TABLE {db}.t, {db}.child")).unwrap().replace(db, "");
-        let expected = checksum("src");
-
-        let never = AtomicBool::new(false);
-        for gzip in [false, true] {
-            let file = root.join(if gzip { "src.sql.gz" } else { "src.sql" });
-            let size = export(&c, "src", &file, gzip, &never, |_| {}).expect("export");
-            assert!(size > 0 && is_gzip(&file).unwrap() == gzip);
-            let scanned = scan(Engine::MySql, &file).unwrap();
-            assert!(scanned.origin.as_deref().unwrap_or("").starts_with("MySQL"), "{scanned:?}");
-            assert!(scan(Engine::PostgreSql, &file).is_err(), "PostgreSQL refuses a MySQL dump");
-            let target = if gzip { "from_gz" } else { "from_sql" };
-            create_db(&c, target).unwrap();
-            import(&c, target, &file, None, &never, |_| {}).expect("import");
-            assert_eq!(checksum(target), expected, "imported data matches");
-        }
-        let text = fs::read_to_string(root.join("src.sql")).unwrap();
-        assert!(!text.contains("GTID_PURGED"), "no GTID statements");
-
-        // A MariaDB dump, as Zefaro's MariaDB writes them.
-        let mariadb_dump = root.join("from-mariadb.sql");
-        fs::write(
-            &mariadb_dump,
-            "-- MariaDB dump 10.19  Distrib 11.8.3-MariaDB, for Win64 (AMD64)\n\
-             /*!40101 SET NAMES utf8mb4 */;\n\
-             CREATE TABLE `posts` (`id` int(11) NOT NULL AUTO_INCREMENT, `title` varchar(64) DEFAULT NULL, PRIMARY KEY (`id`)) \
-             ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\
-             INSERT INTO `posts` VALUES (1,'hello'),(2,'world');\n",
-        )
-        .unwrap();
-        create_db(&c, "from_mariadb").unwrap();
-        import(&c, "from_mariadb", &mariadb_dump, None, &never, |_| {}).expect("import a MariaDB dump");
-        assert_eq!(c.query("SELECT COUNT(*) FROM from_mariadb.posts").unwrap().trim(), "2");
-
-        let pg_dump = root.join("pg.sql");
-        fs::write(&pg_dump, "--\n-- PostgreSQL database dump\n--\nCREATE TABLE t (id int);\n").unwrap();
-        assert!(import(&c, "from_mariadb", &pg_dump, None, &never, |_| {}).is_err());
-
-        // A SQL error is reported with MySQL's own message and line.
-        let bad = root.join("bad.sql");
-        fs::write(&bad, "CREATE TABLE ok (id INT);\nTHIS IS NOT SQL;\n").unwrap();
-        create_db(&c, "bad").unwrap();
-        let err = import(&c, "bad", &bad, None, &never, |_| {}).unwrap_err().to_string();
-        assert!(err.contains("ERROR 1064") && err.contains("line 2"), "{err}");
-        drop_db(&c, "bad").unwrap();
-
-        let names: Vec<String> = list(&c).unwrap().into_iter().map(|d| d.name).collect();
-        assert_eq!(names, ["from_gz", "from_mariadb", "from_sql", "src"]);
-        sup.stop(mysql::SERVICE_ID).unwrap();
         let _ = fs::remove_dir_all(&root);
     }
 

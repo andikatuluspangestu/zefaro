@@ -3,7 +3,7 @@
 use super::blocking;
 use crate::config::{self, ZefaroConfig};
 use crate::engine::supervisor::{self, Health, Supervisor};
-use crate::engine::{adminer, dns, mailpit, mariadb, meilisearch, mysql, nginx, node, paths, php, phpmyadmin, postgres, redis, shims};
+use crate::engine::{dns, mailpit, mariadb, nginx, node, paths, php, phpmyadmin, postgres, python, redis, shims};
 use crate::error::{AppError, AppResult};
 use crate::model::Service;
 use crate::state::AppState;
@@ -42,6 +42,26 @@ fn node_service(cfg: &ZefaroConfig) -> Service {
         None if installed.is_empty() => {
             s.needs_install = true;
             s.detail = Some(crate::tr!("Not installed · node, npm and npx", "Belum terpasang · node, npm dan npx").into());
+        }
+        None => s.detail = Some(crate::tr!("No active version", "Tidak ada versi aktif").into()),
+    }
+    s
+}
+
+/// Python isn't a process either: "running" means a version is active on the
+/// command line.
+fn python_service(cfg: &ZefaroConfig) -> Service {
+    let installed = python::installed();
+    let mut s = base(python::SERVICE_ID, "Python".into(), "core", None, String::new());
+    s.tool = true;
+    match installed.get(&cfg.python_default) {
+        Some(version) => {
+            s.status = "running".into();
+            s.detail = Some(format!("Python {version} · python, pip"));
+        }
+        None if installed.is_empty() => {
+            s.needs_install = true;
+            s.detail = Some(crate::tr!("Not installed · python and pip", "Belum terpasang · python dan pip").into());
         }
         None => s.detail = Some(crate::tr!("No active version", "Tidak ada versi aktif").into()),
     }
@@ -119,9 +139,8 @@ fn phpmyadmin_service(cfg: &ZefaroConfig, sup: &Supervisor) -> Service {
                 .filter(|(id, _)| sup.status(id).health != Health::Running)
                 .map(|(_, name)| name)
                 .collect();
-                // Either database server will do.
-                if !sup.is_running(mariadb::SERVICE_ID) && !sup.is_running(mysql::SERVICE_ID) {
-                    missing.push("MariaDB / MySQL".to_string());
+                if !sup.is_running(mariadb::SERVICE_ID) {
+                    missing.push("MariaDB".to_string());
                 }
                 missing
             }
@@ -139,51 +158,8 @@ fn phpmyadmin_service(cfg: &ZefaroConfig, sup: &Supervisor) -> Service {
     s
 }
 
-/// Adminer, like phpMyAdmin, is "running" when enabled and nginx and its PHP
-/// line are running. It doesn't need a database server of its own: it lists
-/// all three and opens whichever is up.
-fn adminer_service(cfg: &ZefaroConfig, sup: &Supervisor) -> Service {
-    let line = adminer::pick_php(&cfg.default_php, &installed_php_lines());
-    let detail = match &line {
-        Some(l) => crate::tr!(
-            format!("Adminer {} · PHP {l} · MariaDB, MySQL and PostgreSQL", adminer::VERSION),
-            format!("Adminer {} · PHP {l} · MariaDB, MySQL, dan PostgreSQL", adminer::VERSION)
-        ),
-        None => crate::tr!(format!("Adminer {} · needs PHP 7.4 or later", adminer::VERSION), format!("Adminer {} · perlu PHP 7.4 atau lebih baru", adminer::VERSION)),
-    };
-    let mut s = base(adminer::SERVICE_ID, "Adminer".into(), "database", None, detail);
-    s.needs_install = !adminer::installed_at(&adminer::dir());
-    if s.needs_install {
-        s.detail = Some(crate::tr!(
-            format!("Adminer {} · {} KB download · MariaDB, MySQL and PostgreSQL", adminer::VERSION, adminer::DOWNLOAD_KB),
-            format!("Adminer {} · unduhan {} KB · MariaDB, MySQL, dan PostgreSQL", adminer::VERSION, adminer::DOWNLOAD_KB)
-        ));
-    }
-    s.url = Some(cfg.url_for(&format!("{}.{}", adminer::HOST, cfg.tld), false));
-    if cfg.adminer {
-        let missing: Vec<String> = match &line {
-            None => vec![crate::tr!("PHP 7.4 or later (Services → Install PHP)", "PHP 7.4 atau lebih baru (Layanan → Instal PHP)").to_string()],
-            Some(l) => [(nginx::SERVICE_ID.to_string(), "nginx".to_string()), (php::service_id(l), format!("PHP {l}"))]
-                .into_iter()
-                .filter(|(id, _)| sup.status(id).health != Health::Running)
-                .map(|(_, name)| name)
-                .collect(),
-        };
-        if missing.is_empty() {
-            s.status = "running".into();
-        } else {
-            s.status = "error".into();
-            s.error = Some(crate::tr!(
-                format!("Needs {} running.", missing.join(", ")),
-                format!("{} harus berjalan.", missing.join(", "))
-            ));
-        }
-    }
-    s
-}
-
 /// Core (nginx, one php-cgi per installed PHP line, DNS), then databases
-/// (MariaDB, MySQL, Redis, PostgreSQL, phpMyAdmin), then Mailpit.
+/// (MariaDB, Redis, PostgreSQL, phpMyAdmin), then Mailpit.
 /// `dns_rule`: whether the Windows rule for the TLD exists (None = unknown yet).
 pub fn list(cfg: &ZefaroConfig, sup: &Supervisor, dns_rule: Option<bool>) -> Vec<Service> {
     let mut out = vec![supervised(
@@ -214,6 +190,7 @@ pub fn list(cfg: &ZefaroConfig, sup: &Supervisor, dns_rule: Option<bool>) -> Vec
     }
 
     out.push(node_service(cfg));
+    out.push(python_service(cfg));
 
     let tld = &cfg.tld;
     if !dns::needs_rule(tld) {
@@ -274,28 +251,6 @@ pub fn list(cfg: &ZefaroConfig, sup: &Supervisor, dns_rule: Option<bool>) -> Vec
         !mdb_installed,
     ));
 
-    let my = mysql::Layout::standard();
-    let my_installed = mysql::installed(&my);
-    out.push(supervised(
-        sup,
-        mysql::SERVICE_ID,
-        "MySQL".into(),
-        "database",
-        mysql::port(),
-        if my_installed {
-            crate::tr!(
-                format!("MySQL {} LTS · user root, no password", mysql::VERSION),
-                format!("MySQL {} LTS · pengguna root, tanpa kata sandi", mysql::VERSION)
-            )
-        } else {
-            crate::tr!(
-                format!("MySQL {} LTS · {} MB download", mysql::VERSION, mysql::DOWNLOAD_MB),
-                format!("MySQL {} LTS · unduhan {} MB", mysql::VERSION, mysql::DOWNLOAD_MB)
-            )
-        },
-        !my_installed,
-    ));
-
     let rds = redis::Layout::standard();
     let rds_installed = redis::installed(&rds);
     out.push(supervised(
@@ -337,55 +292,7 @@ pub fn list(cfg: &ZefaroConfig, sup: &Supervisor, dns_rule: Option<bool>) -> Vec
         !pg_installed,
     ));
 
-    let ms = meilisearch::Layout::standard();
-    let ms_installed = meilisearch::installed(&ms);
-    out.push(supervised(
-        sup,
-        meilisearch::SERVICE_ID,
-        "Meilisearch".into(),
-        "database",
-        meilisearch::PORT,
-        if ms_installed {
-            crate::tr!(
-                format!("Meilisearch {} · for Laravel Scout, no key", meilisearch::VERSION),
-                format!("Meilisearch {} · untuk Laravel Scout, tanpa key", meilisearch::VERSION)
-            )
-        } else {
-            crate::tr!(
-                format!("Meilisearch {} · {} MB download", meilisearch::VERSION, meilisearch::DOWNLOAD_MB),
-                format!("Meilisearch {} · unduhan {} MB", meilisearch::VERSION, meilisearch::DOWNLOAD_MB)
-            )
-        },
-        !ms_installed,
-    ));
-
-    let rfs = crate::engine::rustfs::Layout::standard();
-    let rfs_installed = crate::engine::rustfs::installed(&rfs);
-    let mut storage = supervised(
-        sup,
-        crate::engine::rustfs::SERVICE_ID,
-        "RustFS".into(),
-        "database",
-        crate::engine::rustfs::PORT,
-        if rfs_installed {
-            crate::tr!(
-                format!("RustFS {} · S3 storage, key {}", crate::engine::rustfs::VERSION, crate::engine::rustfs::ACCESS_KEY),
-                format!("RustFS {} · penyimpanan S3, key {}", crate::engine::rustfs::VERSION, crate::engine::rustfs::ACCESS_KEY)
-            )
-        } else {
-            crate::tr!(
-                format!("RustFS {} · S3 storage · {} MB download", crate::engine::rustfs::VERSION, crate::engine::rustfs::DOWNLOAD_MB),
-                format!("RustFS {} · penyimpanan S3 · unduhan {} MB", crate::engine::rustfs::VERSION, crate::engine::rustfs::DOWNLOAD_MB)
-            )
-        },
-        !rfs_installed,
-    );
-    // Its web console, for buckets and files.
-    storage.url = Some(crate::engine::rustfs::console_url(&rfs));
-    out.push(storage);
-
     out.push(phpmyadmin_service(cfg, sup));
-    out.push(adminer_service(cfg, sup));
 
     let mp = mailpit::Layout::standard(&cfg.mailpit);
     let mp_installed = mailpit::installed(&mp);
@@ -424,7 +331,7 @@ fn port_hint(e: AppError, port: u16) -> AppError {
 }
 
 /// Start one service, installing it on first use. phpMyAdmin also starts what
-/// it needs: a database server (MariaDB or MySQL), its PHP line's php-cgi, and nginx. The caller must have
+/// it needs: MariaDB, its PHP line's php-cgi, and nginx. The caller must have
 /// set `cfg.phpmyadmin` already.
 pub fn start(cfg: &ZefaroConfig, sup: &Supervisor, id: &str) -> AppResult<()> {
     crate::engine::progress::scope(id, || start_inner(cfg, sup, id))
@@ -489,32 +396,22 @@ fn start_inner(cfg: &ZefaroConfig, sup: &Supervisor, id: &str) -> AppResult<()> 
                 "Node.js tidak perlu dimulai. Node.js berjalan saat Anda memakai node atau npm; atur versinya lewat ikon roda gigi.",
             )));
         }
+        python::SERVICE_ID => {
+            return Err(AppError::msg(crate::tr!(
+                "Python has nothing to start. It runs when you use python or pip; manage its versions with the gear.",
+                "Python tidak perlu dimulai. Python berjalan saat Anda memakai python atau pip; atur versinya lewat ikon roda gigi.",
+            )));
+        }
         mariadb::SERVICE_ID => {
             let l = mariadb::Layout::standard();
             mariadb::prepare(&l, &downloads, false)?;
             mariadb::write_ini(&l, &cfg.tuned(&cfg.mariadb))?;
             sup.start(mariadb::spec(&l))?;
         }
-        mysql::SERVICE_ID => {
-            let l = mysql::Layout::standard();
-            mysql::prepare(&l, &downloads, false)?;
-            mysql::write_ini(&l, &cfg.tuned(&cfg.mysql))?;
-            sup.start(mysql::spec(&l))?;
-        }
         redis::SERVICE_ID => {
             let l = redis::Layout::standard();
             redis::prepare(&l, &downloads, false)?;
             sup.start(redis::spec(&l))?;
-        }
-        meilisearch::SERVICE_ID => {
-            let l = meilisearch::Layout::standard();
-            meilisearch::prepare(&l)?;
-            sup.start(meilisearch::spec(&l))?;
-        }
-        crate::engine::rustfs::SERVICE_ID => {
-            let l = crate::engine::rustfs::Layout::standard();
-            crate::engine::rustfs::prepare(&l, &downloads, false)?;
-            sup.start(crate::engine::rustfs::spec(&l))?;
         }
         postgres::SERVICE_ID => {
             let l = postgres::Layout::standard();
@@ -551,30 +448,13 @@ fn start_inner(cfg: &ZefaroConfig, sup: &Supervisor, id: &str) -> AppResult<()> 
                     )
                 ))
             })?;
-            // Use whichever database server is already running; if none is,
-            // start MariaDB, or MySQL when that's the only one installed.
-            let (maria_up, mysql_up) = (sup.is_running(mariadb::SERVICE_ID), sup.is_running(mysql::SERVICE_ID));
-            let mysql_only = !mariadb::installed(&mariadb::Layout::standard()) && mysql::installed(&mysql::Layout::standard());
-            let use_mysql = if maria_up { false } else { mysql_up || mysql_only };
-            phpmyadmin::prepare(&phpmyadmin::dir(), mariadb::port(), mysql::port(), Some(use_mysql), &downloads, false)?;
-            if !maria_up && !mysql_up {
-                start(cfg, sup, if use_mysql { mysql::SERVICE_ID } else { mariadb::SERVICE_ID })?;
+            // It signs in to MariaDB: start it if it is not running.
+            phpmyadmin::prepare(&phpmyadmin::dir(), mariadb::port(), &downloads, false)?;
+            if !sup.is_running(mariadb::SERVICE_ID) {
+                start(cfg, sup, mariadb::SERVICE_ID)?;
             }
             start(cfg, sup, &php::service_id(&line))?;
             // Starts nginx with the phpMyAdmin site, or reloads it if running.
-            start(cfg, sup, nginx::SERVICE_ID)?;
-            nginx::sync(cfg, sup)?;
-        }
-        adminer::SERVICE_ID => {
-            let line = adminer::pick_php(&cfg.default_php, &installed_php_lines()).ok_or_else(|| {
-                AppError::msg(crate::tr!(
-                    format!("Adminer {} needs PHP 7.4 or later. Install one from Services → Install PHP.", adminer::VERSION),
-                    format!("Adminer {} perlu PHP 7.4 atau lebih baru. Instal dari Layanan → Instal PHP.", adminer::VERSION)
-                ))
-            })?;
-            adminer::prepare(&adminer::dir())?;
-            start(cfg, sup, &php::service_id(&line))?;
-            // Starts nginx with the Adminer site, or reloads it if running.
             start(cfg, sup, nginx::SERVICE_ID)?;
             nginx::sync(cfg, sup)?;
         }
@@ -611,14 +491,13 @@ pub fn refresh_php(cfg: &ZefaroConfig, sup: &Supervisor) -> AppResult<()> {
     nginx::sync(cfg, sup)
 }
 
-/// Turn phpMyAdmin's or Adminer's site on or off in the saved config;
+/// Turn phpMyAdmin's site on or off in the saved config;
 /// returns the snapshot. None for every other service.
 fn set_web_tool(state: &AppState, id: &str, enabled: bool) -> AppResult<Option<ZefaroConfig>> {
     let snapshot = {
         let mut cfg = state.config.lock().unwrap();
         match id {
             phpmyadmin::SERVICE_ID => cfg.phpmyadmin = enabled,
-            adminer::SERVICE_ID => cfg.adminer = enabled,
             _ => return Ok(None),
         }
         cfg.clone()

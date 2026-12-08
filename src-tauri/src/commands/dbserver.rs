@@ -1,4 +1,4 @@
-//! A database server's own settings page (the gear on the MariaDB, MySQL and
+//! A database server's own settings page (the gear on the MariaDB and
 //! PostgreSQL cards): memory, connections, write speed, the slow query log and
 //! extra lines. Saving restarts a running server, and puts the old settings
 //! back if it won't start with the new ones.
@@ -6,7 +6,7 @@
 use super::{blocking, services};
 use crate::config::{self, DbTuning, ZefaroConfig};
 use crate::engine::dbio::Engine;
-use crate::engine::{adminer, dumps, mariadb, mysql, phpmyadmin, postgres, redis, supervisor};
+use crate::engine::{dumps, mariadb, phpmyadmin, postgres, redis, supervisor};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use serde::Serialize;
@@ -47,19 +47,16 @@ pub struct DbServerView {
     pub settings: DbTuning,
     pub defaults: DbTuning,
     pub data_dir: String,
-    /// my.ini (MariaDB, MySQL); None for PostgreSQL, whose settings go on its command line.
+    /// my.ini (MariaDB); None for PostgreSQL, whose settings go on its command line.
     pub config_path: Option<String>,
     pub log_path: String,
-    /// Where slow queries go (MariaDB, MySQL); PostgreSQL writes them to its log.
+    /// Where slow queries go (MariaDB); PostgreSQL writes them to its log.
     pub slow_log_path: Option<String>,
-    /// Adminer at this server, when Zefaro serves Adminer.
-    pub adminer_url: Option<String>,
 }
 
 fn tuning(cfg: &ZefaroConfig, engine: Engine) -> &DbTuning {
     match engine {
         Engine::MariaDb => &cfg.mariadb,
-        Engine::MySql => &cfg.mysql,
         Engine::PostgreSql => &cfg.postgres,
     }
 }
@@ -67,7 +64,6 @@ fn tuning(cfg: &ZefaroConfig, engine: Engine) -> &DbTuning {
 fn tuning_mut(cfg: &mut ZefaroConfig, engine: Engine) -> &mut DbTuning {
     match engine {
         Engine::MariaDb => &mut cfg.mariadb,
-        Engine::MySql => &mut cfg.mysql,
         Engine::PostgreSql => &mut cfg.postgres,
     }
 }
@@ -77,13 +73,9 @@ fn defaults(engine: Engine) -> DbTuning {
 }
 
 fn view(state: &AppState, engine: Engine) -> DbServerView {
-    let (settings, adminer_url) = {
+    let settings = {
         let cfg = state.config.lock().unwrap();
-        let url = (cfg.adminer && adminer::installed_at(&adminer::dir()))
-            .then(|| adminer::server_for(engine == Engine::PostgreSql, engine.port()))
-            .flatten()
-            .map(|s| adminer::database_url(&cfg.url_for(&format!("{}.{}", adminer::HOST, cfg.tld), false), &s, ""));
-        (tuning(&cfg, engine).clone(), url)
+        tuning(&cfg, engine).clone()
     };
     let running = state.supervisor.is_running(engine.service_id());
     let s = |p: PathBuf| p.display().to_string();
@@ -91,10 +83,6 @@ fn view(state: &AppState, engine: Engine) -> DbServerView {
         Engine::MariaDb => {
             let l = mariadb::Layout::standard();
             (mariadb::VERSION, mariadb::installed(&l), Some(s(l.conf.clone())), s(l.log.clone()), Some(s(mariadb::slow_log(&l))))
-        }
-        Engine::MySql => {
-            let l = mysql::Layout::standard();
-            (mysql::VERSION, mysql::installed(&l), Some(s(l.conf.clone())), s(l.log.clone()), Some(s(mysql::slow_log(&l))))
         }
         Engine::PostgreSql => {
             let l = postgres::Layout::standard();
@@ -114,7 +102,6 @@ fn view(state: &AppState, engine: Engine) -> DbServerView {
         config_path,
         log_path,
         slow_log_path,
-        adminer_url,
     }
 }
 
@@ -148,7 +135,7 @@ fn check_port(cfg: &ZefaroConfig, engine: Engine, port: u16) -> AppResult<()> {
         (redis::PORT, "Redis".into()),
         (dumps::PORT, "Dumps".into()),
     ];
-    for other in [Engine::MariaDb, Engine::MySql, Engine::PostgreSql] {
+    for other in [Engine::MariaDb, Engine::PostgreSql] {
         if other != engine {
             taken.push((other.port(), other.name().to_owned()));
         }
@@ -175,16 +162,12 @@ fn check_port(cfg: &ZefaroConfig, engine: Engine, port: u16) -> AppResult<()> {
 }
 
 /// What has the port written into it: the command line clients, phpMyAdmin's
-/// config (MariaDB) and Adminer's server list.
+/// config (MariaDB).
 fn refresh_port_users(cfg: &ZefaroConfig) {
     crate::engine::shims::refresh(cfg);
     let pma = phpmyadmin::dir();
     if phpmyadmin::installed_at(&pma) {
-        let _ = phpmyadmin::write_config(&pma, mariadb::port(), mysql::port(), None);
-    }
-    let adm = adminer::dir();
-    if adminer::installed_at(&adm) {
-        let _ = std::fs::write(adm.join("index.php"), adminer::render_index());
+        let _ = phpmyadmin::write_config(&pma, mariadb::port());
     }
 }
 
@@ -217,7 +200,6 @@ pub async fn db_server_save(state: State<'_, AppState>, engine: Engine, settings
 fn defaults_port(engine: Engine) -> u16 {
     match engine {
         Engine::MariaDb => mariadb::DEFAULT_PORT,
-        Engine::MySql => mysql::DEFAULT_PORT,
         Engine::PostgreSql => postgres::DEFAULT_PORT,
     }
 }
@@ -278,10 +260,6 @@ fn write_config(cfg: &ZefaroConfig, engine: Engine) -> AppResult<()> {
             let l = mariadb::Layout::standard();
             if mariadb::installed(&l) { mariadb::write_ini(&l, &cfg.tuned(&cfg.mariadb)) } else { Ok(()) }
         }
-        Engine::MySql => {
-            let l = mysql::Layout::standard();
-            if mysql::installed(&l) { mysql::write_ini(&l, &cfg.tuned(&cfg.mysql)) } else { Ok(()) }
-        }
         Engine::PostgreSql => Ok(()),
     }
 }
@@ -292,7 +270,6 @@ pub fn db_server_config_text(state: State<AppState>, engine: Engine) -> String {
     let cfg = state.config.lock().unwrap().clone();
     match engine {
         Engine::MariaDb => mariadb::render_ini_with(&mariadb::Layout::standard(), &cfg.tuned(&cfg.mariadb)),
-        Engine::MySql => mysql::render_ini_with(&mysql::Layout::standard(), &cfg.tuned(&cfg.mysql)),
         Engine::PostgreSql => {
             let mut out = String::from(
                 "# Passed to postgres.exe as -c settings by Zefaro, after its own:\n\
@@ -340,7 +317,7 @@ mod tests {
         let with = |extra: &str| DbTuning { extra: extra.into(), ..DbTuning::mysql_default() };
         assert!(check(Engine::MariaDb, &with("innodb_log_file_size = 256M\nsql_mode = STRICT_ALL_TABLES\nskip-name-resolve")).is_ok());
         for bad in ["bind-address = 0.0.0.0", "PORT=3310", "datadir=D:/x", "[client]", "skip-networking"] {
-            assert!(check(Engine::MySql, &with(bad)).is_err(), "{bad}");
+            assert!(check(Engine::MariaDb, &with(bad)).is_err(), "{bad}");
         }
         let pg = |extra: &str| DbTuning { extra: extra.into(), ..DbTuning::postgres_default() };
         assert!(check(Engine::PostgreSql, &pg("random_page_cost = 1.1\neffective_cache_size = 1GB")).is_ok());
@@ -363,13 +340,12 @@ mod tests {
         }
     }
 
-    /// The installed MariaDB, and MySQL from its zip (kept in
-    /// `ZEFARO_MYSQL_ZIP_DIR`), started in temp folders with the card's
+    /// The installed MariaDB, started in a temp folder with the card's
     /// settings: the server reports them back, and a bad extra line makes the
     /// start fail with MariaDB's own reason.
     #[test]
-    #[ignore = "starts MariaDB and MySQL in temp folders (run with --ignored)"]
-    fn live_mariadb_and_mysql_run_with_the_cards_settings() {
+    #[ignore = "starts MariaDB in a temp folder (run with --ignored)"]
+    fn live_mariadb_runs_with_the_cards_settings() {
         use crate::engine::dbio::Client;
         use crate::engine::supervisor::Supervisor;
         let tmp = std::env::temp_dir().join(format!("zefaro-dbserver-{}", std::process::id()));
@@ -400,20 +376,6 @@ mod tests {
         assert!(log.contains("no_such_setting") || err.contains("no_such_setting"), "{err}\n{log}");
         let _ = sup.stop(mariadb::SERVICE_ID);
 
-        let scratch = std::env::var_os("ZEFARO_MYSQL_ZIP_DIR").map(PathBuf::from).unwrap_or_else(|| tmp.join("dl"));
-        let my = mysql::Layout {
-            base: tmp.join("mysql"),
-            data: tmp.join("my-data"),
-            conf: tmp.join("my.ini"),
-            log: tmp.join("mysql.log"),
-            port: 53317,
-        };
-        mysql::prepare(&my, &scratch, true).unwrap();
-        mysql::write_ini(&my, &tuned()).unwrap();
-        sup.start(mysql::spec(&my)).expect("MySQL starts with the settings");
-        let c = Client { engine: Engine::MySql, bin: my.base.join("bin"), port: 53317 };
-        assert_eq!(ask(&c), ["64", "42", "64", "1", "1", "0.250000"]);
-        sup.stop(mysql::SERVICE_ID).unwrap();
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

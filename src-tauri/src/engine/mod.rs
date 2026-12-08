@@ -6,7 +6,6 @@
 //! DNS rule through a UAC prompt, trusting the CA through Windows' own
 //! certificate confirmation dialog.
 
-pub mod adminer;
 pub mod applog;
 pub mod apps;
 pub mod archive;
@@ -28,13 +27,12 @@ pub mod locks;
 pub mod logs;
 pub mod mailpit;
 pub mod mariadb;
-pub mod meilisearch;
-pub mod mysql;
 pub mod net;
 pub mod nginx;
 pub mod node;
 pub mod packages;
 pub mod paths;
+pub mod python;
 pub mod php;
 pub mod phpmyadmin;
 pub mod postgres;
@@ -46,7 +44,6 @@ pub mod requests;
 pub mod inspector;
 pub mod lan;
 pub mod restricted;
-pub mod rustfs;
 pub mod siteini;
 pub mod snapshots;
 pub mod testrun;

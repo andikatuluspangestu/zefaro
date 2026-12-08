@@ -143,6 +143,23 @@ export interface NodeVersion {
   npm: string | null;
 }
 
+/** One Python minor line. */
+export interface PythonVersion {
+  line: string;
+  /** Newest release of the line, e.g. "3.13.18". */
+  latest: string | null;
+  installed: string | null;
+  isActive: boolean;
+  updateAvailable: boolean;
+}
+
+export interface PythonVersionsResponse {
+  versions: PythonVersion[];
+  offline: boolean;
+  binDir: string;
+  binOnPath: boolean;
+}
+
 export interface NodeVersionsResponse {
   versions: NodeVersion[];
   offline: boolean;
@@ -316,16 +333,16 @@ export interface DbInfo {
 }
 
 /** The database servers the Databases page manages; also their service ids. */
-export type DbEngine = "mariadb" | "mysql" | "postgresql";
+export type DbEngine = "mariadb" | "postgresql";
 
 /** A database server's settings (the gear on its card). Fields a server doesn't have are ignored for it. */
 export interface DbTuning {
-  /** InnoDB buffer pool (MariaDB, MySQL) or shared_buffers (PostgreSQL), MB. */
+  /** InnoDB buffer pool (MariaDB) or shared_buffers (PostgreSQL), MB. */
   memoryMb: number;
   /** work_mem, MB (PostgreSQL). */
   workMemMb: number;
   maxConnections: number;
-  /** max_allowed_packet, MB (MariaDB, MySQL). */
+  /** max_allowed_packet, MB (MariaDB). */
   maxPacketMb: number;
   fastWrites: boolean;
   slowLog: boolean;
@@ -351,8 +368,6 @@ export interface DbServerView {
   configPath: string | null;
   logPath: string;
   slowLogPath: string | null;
-  /** Adminer at this server, when Zefaro serves Adminer. */
-  adminerUrl: string | null;
 }
 
 export interface DbOverview {
@@ -489,7 +504,7 @@ export interface MailMessage {
 
 /** One database inside a backup file. */
 export interface BackupDb {
-  engine: "mariadb" | "mysql" | "postgresql";
+  engine: "mariadb" | "postgresql";
   name: string;
   /** Size of its dump, uncompressed. */
   bytes: number;
@@ -539,7 +554,7 @@ export interface BackupJob {
   state: "running" | "done" | "failed" | "cancelled";
   file: string;
   phase: "preparing" | "settings" | "database" | "finishing";
-  /** The server ("MariaDB", "MySQL", "PostgreSQL") of the database below. */
+  /** The server ("MariaDB", "PostgreSQL") of the database below. */
   server: string | null;
   /** The database being dumped or loaded. */
   current: string | null;
@@ -548,7 +563,7 @@ export interface BackupJob {
   /** Why it failed, or a note about what was left out. */
   message: string | null;
   size: number | null;
-  /** Databases dumped (backup) or loaded (restore), as "shop (MySQL)". */
+  /** Databases dumped (backup) or loaded (restore), as "shop (PostgreSQL)". */
   loaded: string[];
   /** Restore: databases that already existed and were kept. */
   skipped: string[];

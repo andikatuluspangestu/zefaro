@@ -22,6 +22,8 @@ pub struct AppState {
     pub node_releases: Mutex<Option<(Instant, Vec<node::Release>)>>,
     /// Node.js lines currently being installed or removed.
     pub node_busy: Mutex<HashSet<String>>,
+    /// Python lines currently being installed or removed.
+    pub python_busy: Mutex<HashSet<String>>,
     /// The database export/import in progress, or the last one.
     pub db_job: Arc<Mutex<Option<DbJob>>>,
     /// Set to stop the running export/import at its next chunk.
@@ -59,6 +61,7 @@ impl AppState {
             php_installing: Mutex::new(HashSet::new()),
             node_releases: Mutex::new(None),
             node_busy: Mutex::new(HashSet::new()),
+            python_busy: Mutex::new(HashSet::new()),
             db_job: Arc::new(Mutex::new(None)),
             db_cancel: Arc::new(AtomicBool::new(false)),
             backup_job: Arc::new(Mutex::new(None)),

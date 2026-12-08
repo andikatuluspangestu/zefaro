@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { toast } from "sonner";
 import { api } from "@/api";
 import type { DbEngine, DbServerView, DbTuning } from "@/types";
@@ -47,17 +46,16 @@ function fromDraft(d: Draft, defaultPort: number): DbTuning | NumKey {
   return out;
 }
 
-const NAMES: Record<DbEngine, string> = { mariadb: "MariaDB", mysql: "MySQL", postgresql: "PostgreSQL" };
+const NAMES: Record<DbEngine, string> = { mariadb: "MariaDB", postgresql: "PostgreSQL" };
 
 const messages = defineMessages({
   en: {
     title: (server: string) => `${server} settings`,
     description: "Memory, connections, write speed and the slow query log for this server.",
     manage: "Manage databases",
-    adminer: "Open in Adminer",
     notInstalled: "Not installed",
     connection: "Connection",
-    connectionHint: "Zefaro's own tools follow the port: the command line clients, phpMyAdmin, Adminer, backups and new sites.",
+    connectionHint: "Zefaro's own tools follow the port: the command line clients, phpMyAdmin, backups and new sites.",
     portHint: (def: number) => `The default is ${def}. Pick another when a different database already uses it.`,
     portChanged: (from: number, to: number) =>
       `Sites read the port from their .env: change DB_PORT=${from} to DB_PORT=${to} in the sites that use this server.`,
@@ -115,10 +113,9 @@ const messages = defineMessages({
     title: (server: string) => `Pengaturan ${server}`,
     description: "Memori, koneksi, kecepatan tulis, dan log query lambat untuk server ini.",
     manage: "Kelola database",
-    adminer: "Buka di Adminer",
     notInstalled: "Belum terpasang",
     connection: "Koneksi",
-    connectionHint: "Alat milik Zefaro ikut port ini: klien command line, phpMyAdmin, Adminer, pencadangan, dan situs baru.",
+    connectionHint: "Alat milik Zefaro ikut port ini: klien command line, phpMyAdmin, pencadangan, dan situs baru.",
     portHint: (def: number) => `Bawaannya ${def}. Pilih port lain bila sudah dipakai database lain.`,
     portChanged: (from: number, to: number) =>
       `Situs membaca port dari .env-nya: ubah DB_PORT=${from} menjadi DB_PORT=${to} di situs yang memakai server ini.`,
@@ -176,7 +173,7 @@ const messages = defineMessages({
 
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
-/** The gear on the MariaDB, MySQL and PostgreSQL cards. */
+/** The gear on the MariaDB and PostgreSQL cards. */
 export function DbServerSettingsPage({
   engine,
   backLabel,
@@ -269,12 +266,6 @@ export function DbServerSettingsPage({
               <Badge variant="outline" className={cn(view.running && "border-success/40 text-success")}>
                 {view.running ? c.running : view.installed ? c.stopped : t.notInstalled}
               </Badge>
-              {view.adminerUrl && (
-                <Button size="sm" variant="outline" onClick={() => openUrl(view.adminerUrl!).catch((e) => toast.error(String(e)))}>
-                  <Icon name="table-list" />
-                  {t.adminer}
-                </Button>
-              )}
               <Button size="sm" variant="outline" onClick={onManage}>
                 <Icon name="database" />
                 {t.manage}

@@ -1,4 +1,4 @@
-//! Databases page (gear on the MariaDB, MySQL and PostgreSQL cards): list,
+//! Databases page (gear on the MariaDB and PostgreSQL cards): list,
 //! create, drop, and export or import databases of any size as a background
 //! job with progress and cancel.
 

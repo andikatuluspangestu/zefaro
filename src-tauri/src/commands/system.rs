@@ -1,6 +1,6 @@
 //! App/environment info and privileged-helper status.
 
-use crate::engine::{mailpit, mariadb, meilisearch, nginx, phpmyadmin, redis};
+use crate::engine::{mailpit, mariadb, nginx, phpmyadmin, redis};
 use crate::error::{AppError, AppResult};
 use crate::model::{AppInfo, Component};
 use crate::state::AppState;
@@ -19,8 +19,8 @@ fn components() -> Vec<Component> {
         c("nginx", nginx::VERSION.into(), "BSD-2-Clause", "nginx.org"),
         c("PHP", "7.4 to 8.5".into(), "PHP License", "downloads.php.net/~windows"),
         c("Node.js", "Current and maintained LTS".into(), "MIT", "nodejs.org/dist"),
+        c("Python", "3.11 and newer".into(), "PSF-2.0", "github.com/astral-sh/python-build-standalone"),
         c("MariaDB", format!("{} LTS", mariadb::VERSION), "GPL-2.0", "archive.mariadb.org"),
-        c("MySQL", format!("{} LTS", crate::engine::mysql::VERSION), "GPL-2.0", "cdn.mysql.com"),
         c("PostgreSQL", crate::engine::postgres::VERSION.into(), "PostgreSQL License", "get.enterprisedb.com"),
         c(
             "Redis",
@@ -28,10 +28,7 @@ fn components() -> Vec<Component> {
             "RSALv2 / SSPLv1 / AGPLv3 (Windows build: Apache-2.0)",
             "github.com/redis-windows/redis-windows",
         ),
-        c("Meilisearch", meilisearch::VERSION.into(), "MIT", "github.com/meilisearch/meilisearch"),
-        c("RustFS", crate::engine::rustfs::VERSION.into(), "Apache-2.0", "github.com/rustfs/rustfs"),
         c("phpMyAdmin", phpmyadmin::VERSION.into(), "GPL-2.0", "files.phpmyadmin.net"),
-        c("Adminer", crate::engine::adminer::VERSION.into(), "Apache-2.0 or GPL-2.0", "github.com/vrana/adminer"),
         c("Mailpit", mailpit::VERSION.into(), "MIT", "github.com/axllent/mailpit"),
         c("cloudflared", crate::engine::tunnel::VERSION.into(), "Apache-2.0", "github.com/cloudflare/cloudflared"),
         c("Composer", "latest stable".into(), "MIT", "getcomposer.org"),
@@ -95,7 +92,7 @@ pub async fn check_update() -> AppResult<crate::engine::update::UpdateInfo> {
 /// Stop what Zefaro runs, in the order it uses on exit: terminals, serving and
 /// site workers first, databases last so they flush cleanly.
 pub fn stop_everything(state: &AppState) {
-    use crate::engine::{laravel, mysql, postgres};
+    use crate::engine::{laravel, postgres};
     state.terminals.close_all();
     // Nothing stays public once Zefaro stops serving.
     state.tunnels.stop_all();
@@ -104,7 +101,7 @@ pub fn stop_everything(state: &AppState) {
     state.supervisor.stop_all(|id| match id {
         nginx::SERVICE_ID => 0,
         id if id.starts_with(laravel::WORKER_PREFIX) => 0,
-        mariadb::SERVICE_ID | mysql::SERVICE_ID | redis::SERVICE_ID | postgres::SERVICE_ID | meilisearch::SERVICE_ID | crate::engine::rustfs::SERVICE_ID => 2,
+        mariadb::SERVICE_ID | redis::SERVICE_ID | postgres::SERVICE_ID => 2,
         _ => 1,
     });
 }

@@ -8,6 +8,11 @@ All notable changes to Zefaro are listed here. The format follows
 
 ### Added
 
+- **Python.** A new card under Services, Tools installs Python 3.11 to 3.15 (python-build-standalone builds with pip
+  and venv, no installer or administrator prompt), checks each against a pinned SHA-256, and lets you pick the
+  active version for `python`, `python3`, `pip` and `pip3`. Zefaro's terminal has it on the path.
+- **Start All.** On Services, one button starts nginx, PHP, DNS, MariaDB and phpMyAdmin in the right order, and
+  stops them again.
 - **Save memory mode** for old computers and 3 to 4 GB of RAM. It turns on by itself when Windows reports less
   than 5 GB, and you can force it On or Off in Settings. While it is on, MariaDB, MySQL and PostgreSQL use
   buffers of at most 64 MB, and closing the window to the tray frees the interface (about 400 MB) instead of only
@@ -23,6 +28,16 @@ All notable changes to Zefaro are listed here. The format follows
 
 ### Removed
 
+- **MySQL.** MariaDB is the one MySQL-compatible server, so the choice between two is gone: no MySQL card, no
+  MySQL option in New site, no MySQL tab on the Databases page, and phpMyAdmin opens on MariaDB only. A backup that
+  holds MySQL databases still opens, but those databases are not listed or restored. A `DB_CONNECTION=mysql` app
+  works as before: it talks to MariaDB. Data already in the `mysql` folder under Zefaro's data directory is left
+  alone.
+- **Adminer, RustFS and Meilisearch.** Services lists fewer things. Adminer overlapped phpMyAdmin and the
+  Databases page; RustFS (S3 storage) and Meilisearch (Laravel Scout) were needed by few projects. Their folders
+  under Zefaro's data directory are left alone, and can be deleted by hand.
+- **The DNS card on Services.** The local domain and its Windows rule are in Settings, on the "HTTPS and system"
+  tab, under Domain settings.
 - **Scoop.** The Scoop bucket is no longer maintained. Install with the installer from the release page, or with
   `npx zefaro`.
 

@@ -6,26 +6,26 @@ import { Icon } from "@/components/icon";
 import dnsLogo from "@/assets/service-logos/dns.svg";
 import mailpitLogo from "@/assets/service-logos/mailpit.svg";
 import mariadbLogo from "@/assets/service-logos/mariadb.svg";
-import mysqlLogo from "@/assets/service-logos/mysql.svg";
 import nginxLogo from "@/assets/service-logos/nginx.svg";
 import nodeLogo from "@/assets/service-logos/nodejs.svg";
 import phpLogo from "@/assets/service-logos/php.svg";
+import pythonLogo from "@/assets/service-logos/python.svg";
 import phpmyadminLogo from "@/assets/service-logos/phpmyadmin.svg";
 import postgresqlLogo from "@/assets/service-logos/postgresql.svg";
 import redisLogo from "@/assets/service-logos/redis.svg";
 
 /**
  * `tile`: a light tile for logos drawn in dark colours (MariaDB's navy seal,
- * MySQL's dark blue wordmark).
+ * the dark blue wordmark of a logo).
  * `wide`: landscape logos get less padding so they don't shrink to a sliver.
  */
 const LOGOS: Record<string, { src: string; tile?: "light"; wide?: boolean }> = {
   nginx: { src: nginxLogo },
   php: { src: phpLogo, wide: true },
   node: { src: nodeLogo },
+  python: { src: pythonLogo },
   dns: { src: dnsLogo },
   mariadb: { src: mariadbLogo, tile: "light" },
-  mysql: { src: mysqlLogo, tile: "light", wide: true },
   postgresql: { src: postgresqlLogo },
   redis: { src: redisLogo },
   phpmyadmin: { src: phpmyadminLogo, wide: true },
@@ -35,7 +35,7 @@ const LOGOS: Record<string, { src: string; tile?: "light"; wide?: boolean }> = {
 /** php-8.3 → php */
 const key = (id: string) => (id.startsWith("php-") ? "php" : id);
 /** Services without a logo file get an icon that says what they are. */
-const FALLBACK_ICON: Record<string, string> = { adminer: "table-list", meilisearch: "magnifying-glass", rustfs: "box-archive" };
+const FALLBACK_ICON: Record<string, string> = {};
 
 /** A service's logo on a tile; greyed while the service isn't running. */
 export function ServiceLogo({ id, status, className }: { id: string; status: ServiceStatus; className?: string }) {

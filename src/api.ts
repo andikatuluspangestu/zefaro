@@ -46,6 +46,7 @@ import type {
   MailStatus,
   MailpitSettings,
   NodeVersionsResponse,
+  PythonVersionsResponse,
   NginxSettings,
   NginxSettingsView,
   PhpLimits,
@@ -229,6 +230,14 @@ export const api = {
   nodeInstall: (major: string) => mutate(invoke<void>("node_install", { major })),
   nodeActivate: (major: string) => mutate(invoke<void>("node_activate", { major })),
   nodeUninstall: (major: string) => mutate(invoke<void>("node_uninstall", { major })),
+
+  // python
+  pythonVersions: () => invoke<PythonVersionsResponse>("python_versions"),
+  pythonInstall: (line: string) => mutate(invoke<void>("python_install", { line })),
+  pythonActivate: (line: string) => mutate(invoke<void>("python_activate", { line })),
+  pythonUninstall: (line: string) => mutate(invoke<void>("python_uninstall", { line })),
+  onPythonInstallProgress: (cb: (p: InstallProgress) => void) =>
+    listen<InstallProgress>("python-install-progress", (e) => cb(e.payload)),
   terminalShells: () => invoke<TerminalShell[]>("terminal_shells"),
   terminalList: () => invoke<TerminalInfo[]>("terminal_list"),
   /** In a site's folder with its PHP line, or in `cwd` (home when null) with the active one. */

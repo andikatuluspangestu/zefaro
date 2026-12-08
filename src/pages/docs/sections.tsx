@@ -63,8 +63,8 @@ export function FaqList({ items }: { items: [string, ReactNode][] }) {
 const FAQ: [string, ReactNode][] = [
   [
     "Is Zefaro really free?",
-    <>Yes, every feature: several PHP versions side by side, HTTPS, MariaDB, MySQL, PostgreSQL, Redis, phpMyAdmin,
-    Adminer, Mailpit, Node.js, a log viewer and local DNS. There is no paid tier.</>,
+    <>Yes, every feature: several PHP versions side by side, HTTPS, MariaDB, PostgreSQL, Redis, phpMyAdmin,
+    Mailpit, Node.js, Python, a log viewer and local DNS. There is no paid tier.</>,
   ],
   [
     "Does Zefaro include AI or cloud features?",
@@ -101,7 +101,7 @@ const FAQ: [string, ReactNode][] = [
     "Is trusting Zefaro's certificate a security risk?",
     <>The risk is small. Zefaro's certificate authority can only sign for <C>.test</C> names, and
     browsers enforce that, so nobody can use it to impersonate a real website. Its key is
-    encrypted for your Windows account, and you can remove it in Settings, on the <em>HTTPS and system</em> tab.</>,
+    encrypted for your Windows account, and you can remove it in Settings, on the <em>System</em> tab.</>,
   ],
   [
     "Where are my databases stored?",
@@ -110,7 +110,7 @@ const FAQ: [string, ReactNode][] = [
   ],
   [
     "Can other computers on my network open my sites?",
-    <>No. nginx, PHP, MariaDB, MySQL, PostgreSQL, Redis, Mailpit and the DNS server all listen on{" "}
+    <>No. nginx, PHP, MariaDB, PostgreSQL, Redis, Mailpit and the DNS server all listen on{" "}
     <C>127.0.0.1</C> only.</>,
   ],
 ];
@@ -339,7 +339,7 @@ export const SECTIONS: DocSection[] = [
         <Steps
           items={[
             <>
-              Click <em>Trust certificate…</em> on the Sites page or in Settings, on the <em>HTTPS and system</em> tab.
+              Click <em>Trust certificate…</em> on the Sites page or in Settings, on the <em>System</em> tab.
             </>,
             <>
               Windows shows a security warning about installing a certificate. Check that it
@@ -393,7 +393,7 @@ export const SECTIONS: DocSection[] = [
           Click a site's name on the Sites page, or the wrench next to it, to open its page. Under
           its name, <em>Open in</em> lists the editors, terminals and database tools Zefaro found on
           this computer (VS Code, PhpStorm, Cursor, Zed, Sublime Text, Windows Terminal, Git
-          Bash, HeidiSQL, phpMyAdmin, Adminer and others) and opens the site's folder or database in them.
+          Bash, HeidiSQL, phpMyAdmin and others) and opens the site's folder or database in them.
           Terminals start in the site's folder with its PHP version first on the path; <em>Zefaro Terminal</em>,
           always first in the list, opens a tab on the Terminal page instead of another window. The
           tools need a Laravel project (a folder with an <C>artisan</C> file) whose dependencies
@@ -423,7 +423,7 @@ export const SECTIONS: DocSection[] = [
                 its database isn't on this computer. Columns the model hides, and anything named
                 like a password or token, show as dots until you click the eye. <em>Same in code</em>{" "}
                 copies the query on screen as Eloquent code, and <em>Open in Tinker</em> puts it
-                in Tinker. <em>Snapshots</em> saves the app's database (MariaDB, MySQL, PostgreSQL or
+                in Tinker. <em>Snapshots</em> saves the app's database (MariaDB, PostgreSQL or
                 SQLite) in one click, with an optional note, and puts it back later: handy before a
                 risky migration.
               </>,
@@ -687,7 +687,7 @@ export const SECTIONS: DocSection[] = [
     body: () => (
       <>
         <P>
-          Node.js has a card under <em>Services, Core</em>. It isn't a background service, so
+          Node.js has a card under <em>Services, Tools</em>. It isn't a background service, so
           there is nothing to start. <em>Manage versions</em> (or the gear) opens the{" "}
           <strong>Node.js versions</strong> list.
         </P>
@@ -713,6 +713,46 @@ export const SECTIONS: DocSection[] = [
           After <em>Add to PATH</em> (the same folder as PHP's commands), use them in a terminal:
         </P>
         <CodeBlock label="Terminal" code={"node -v\nnpm install\nnpm run dev"} />
+      </>
+    ),
+  },
+  {
+    id: "python",
+    title: "Python",
+    icon: "python",
+    group: "Sites and runtimes",
+    summary: "Install Python versions and pick the active one.",
+    body: () => (
+      <>
+        <P>
+          Python has a card under <em>Services, Tools</em>, beside Node.js. It isn't a background
+          service, so there is nothing to start. <em>Manage versions</em> (or the gear) opens the{" "}
+          <strong>Python versions</strong> list.
+        </P>
+        <List
+          items={[
+            <>
+              Zefaro offers Python 3.11 to 3.15 as the <strong>python-build-standalone</strong> builds from
+              Astral: CPython with its standard library, <C>pip</C> and <C>venv</C>, with no installer, no
+              registry entry and no administrator prompt. The release is pinned in Zefaro, together with the
+              SHA-256 it publishes for each build, which Zefaro checks before it unpacks anything.
+            </>,
+            <>
+              Install as many as you like. <em>Activate</em> picks the version that <C>python</C>,{" "}
+              <C>python3</C>, <C>pip</C> and <C>pip3</C> run, and the first one you install becomes active.
+              <em> Update</em> appears when Zefaro carries a newer build of a line.
+            </>,
+            <>
+              The bin icon uninstalls a version, with the packages you installed into it using <C>pip</C>.
+              Virtual environments inside your projects stay, but stop working until you make them again.
+            </>,
+          ]}
+        />
+        <P>
+          After <em>Add to PATH</em> (the same folder as PHP's commands), use them in a terminal. A terminal
+          opened in Zefaro already has the active version on its path:
+        </P>
+        <CodeBlock label="Terminal" code={"python --version\npython -m venv .venv\n.venv\\Scripts\\activate\npip install requests"} />
       </>
     ),
   },
@@ -785,10 +825,7 @@ export const SECTIONS: DocSection[] = [
             ["DNS  ·  port 53 (UDP)", <>Answers <C>*.test</C> lookups with this computer.</>],
             ["MariaDB  ·  port 3306", "MySQL-compatible database server."],
             ["Redis  ·  port 6379", "Cache, queues and sessions."],
-            ["Meilisearch  ·  port 7700", "Search engine for Laravel Scout."],
-            ["RustFS  ·  ports 9000, 9001", "S3-compatible storage for the s3 disk, with a web console."],
-            ["phpMyAdmin", <>Database GUI for MariaDB and MySQL at <C>http://phpmyadmin.test</C>.</>],
-            ["Adminer", <>Database GUI for MariaDB, MySQL and PostgreSQL at <C>http://adminer.test</C>.</>],
+            ["phpMyAdmin", <>Database GUI for MariaDB at <C>http://phpmyadmin.test</C>.</>],
             ["Mailpit  ·  1025 and 8025", "Catches outgoing mail (SMTP on 1025, web UI on 8025)."],
           ]}
         />
@@ -865,7 +902,7 @@ export const SECTIONS: DocSection[] = [
         <P>
           On the <em>General</em> tab of Settings, <em>Start with Windows</em> adds Zefaro to the
           programs Windows starts for you. It opens hidden in the system tray, with no window. Below it,
-          <em>Start services with Zefaro</em> starts your services whenever Zefaro opens: nginx (which starts each site's PHP), MariaDB, MySQL,
+          <em>Start services with Zefaro</em> starts your services whenever Zefaro opens: nginx (which starts each site's PHP), MariaDB,
           PostgreSQL, Redis, Mailpit and, with <C>.test</C>, DNS. Databases start first and nginx last.
         </P>
         <P>
@@ -951,7 +988,7 @@ export const SECTIONS: DocSection[] = [
     title: "Databases",
     icon: "database",
     group: "Services",
-    summary: "MariaDB, MySQL, PostgreSQL, Redis, phpMyAdmin, Adminer, and export and import of large dumps.",
+    summary: "MariaDB, PostgreSQL, Redis, phpMyAdmin, and export and import of large dumps.",
     body: () => (
       <>
         <H3>MariaDB</H3>
@@ -959,15 +996,6 @@ export const SECTIONS: DocSection[] = [
           MariaDB 11.8 LTS listens on <C>127.0.0.1:3306</C> with user <C>root</C> and no
           password, which is what a new Laravel app expects. The first start downloads it (93 MB)
           and creates the data folder. Zefaro shuts it down cleanly when you stop it or quit Zefaro.
-        </P>
-        <H3>MySQL</H3>
-        <P>
-          MySQL 9.7 LTS listens on <C>127.0.0.1:3307</C> with user <C>root</C> and no password. Port
-          3306 stays MariaDB's, so both can run at once. Set <C>DB_CONNECTION=mysql</C> and{" "}
-          <C>DB_PORT=3307</C>. The first start downloads it (328 MB, of which Zefaro keeps the server
-          and its tools, without debug files) and creates the data folder. In a terminal,{" "}
-          <C>mysql -P 3307</C> connects to it. The <strong>New site</strong> wizard can create an app
-          on it, and the Databases page, backups and Adminer work with it, and so does phpMyAdmin.
         </P>
         <H3>PostgreSQL</H3>
         <P>
@@ -984,13 +1012,13 @@ export const SECTIONS: DocSection[] = [
         </P>
         <H3>Server settings</H3>
         <P>
-          The gear on the MariaDB, MySQL and PostgreSQL cards opens that server's settings: the memory it
+          The gear on the MariaDB and PostgreSQL cards opens that server's settings: the memory it
           caches data in (InnoDB's buffer pool, or <C>shared_buffers</C> and <C>work_mem</C>), the most
           connections, the largest packet, <em>Fast writes</em> (flush the log about once a second instead of
-          at every commit; on by default for MariaDB and MySQL), the slow query log with its threshold, and
-          extra <C>name = value</C> lines. The address stays <C>127.0.0.1</C>; the port (3306, 3307 and 5432 by
+          at every commit; on by default for MariaDB), the slow query log with its threshold, and
+          extra <C>name = value</C> lines. The address stays <C>127.0.0.1</C>; the port (3306 and 5432 by
           default) can be changed there when another database already uses it. Zefaro's command line
-          clients, phpMyAdmin, Adminer, backups and new sites follow it; existing sites need{" "}
+          clients, phpMyAdmin, backups and new sites follow it; existing sites need{" "}
           <C>DB_PORT</C> changed in their <C>.env</C>. Extra lines that would change the port, the folders or
           the bind address are refused. Saving restarts a
           running server, and if it won't start with the new settings Zefaro puts the old ones back and shows
@@ -1004,44 +1032,8 @@ export const SECTIONS: DocSection[] = [
         </P>
         <H3>phpMyAdmin</H3>
         <P>
-          Open <C>http://phpmyadmin.test</C>. phpMyAdmin signs you in as root, to MariaDB or MySQL: the
-          server drop-down switches between them. Starting phpMyAdmin also starts PHP and nginx, and a
-          database server only if neither is running yet: MariaDB, or MySQL when that's the only one installed.
-          It opens on the server that is running. Stopping it only takes the phpMyAdmin
-          site offline.
-        </P>
-        <H3>Meilisearch</H3>
-        <P>
-          Meilisearch {"1.56"} is the search engine Laravel Scout talks to. It listens on{" "}
-          <C>127.0.0.1:7700</C> in development mode, without a key and without usage analytics, and keeps
-          its index in Zefaro's data folder. The first start downloads it (337 MB) and checks it against
-          its SHA-256. Set <C>SCOUT_DRIVER=meilisearch</C>, <C>MEILISEARCH_HOST=http://127.0.0.1:7700</C>{" "}
-          and an empty <C>MEILISEARCH_KEY</C>.
-        </P>
-        <H3>RustFS (S3 storage)</H3>
-        <P>
-          RustFS {"1.0"} gives Laravel's <C>s3</C> disk somewhere to put files without a cloud account. The
-          S3 API listens on <C>127.0.0.1:9000</C> and its web console, for buckets and files, is at{" "}
-          <C>http://127.0.0.1:9001/rustfs/console/</C> (the Open button on its card); both take access key <C>zefaro</C> and secret <C>zefaro-secret</C>. Create a
-          bucket in the console, then point the app at it:
-        </P>
-        <CodeBlock
-          label=".env"
-          code={"FILESYSTEM_DISK=s3\nAWS_ACCESS_KEY_ID=zefaro\nAWS_SECRET_ACCESS_KEY=zefaro-secret\nAWS_DEFAULT_REGION=us-east-1\nAWS_BUCKET=local\nAWS_ENDPOINT=http://127.0.0.1:9000\nAWS_URL=http://127.0.0.1:9000/local\nAWS_USE_PATH_STYLE_ENDPOINT=true"}
-        />
-        <P>
-          Laravel needs the <C>league/flysystem-aws-s3-v3</C> package for the <C>s3</C> disk. RustFS takes
-          MinIO's place: MinIO stopped publishing its free builds in 2025.
-        </P>
-        <H3>Adminer</H3>
-        <P>
-          Adminer 6.3 is one PHP file that browses MariaDB, MySQL and PostgreSQL alike. It is off until you turn it
-          on with its switch on the Services page; the first start downloads it (571 KB, checked against its SHA-256).
-          Open <C>http://adminer.test</C> and pick a server: Adminer's login form opens with the server and user filled
-          in, and <em>Login</em> with an empty password signs you in. Zefaro's copy accepts the empty password, which
-          Adminer refuses by default; the servers only listen on <C>127.0.0.1</C>. A site's <em>Open in</em> menu and
-          the <em>Open in Adminer</em> button on a server's settings go straight to the right server and database. It
-          runs on the active PHP version if it is 7.4 or later, otherwise on the newest installed one.
+          Open <C>http://phpmyadmin.test</C>. phpMyAdmin signs you in as root, to MariaDB. Starting phpMyAdmin also starts
+          PHP, nginx and MariaDB if they are not running. Stopping it only takes the phpMyAdmin site offline.
         </P>
         <H3>Export and import of any size</H3>
         <P>
@@ -1060,7 +1052,7 @@ export const SECTIONS: DocSection[] = [
               consistent snapshot, so your app can keep using the database while it runs.
             </>,
             <>
-              <strong>Import</strong> into MariaDB or MySQL takes <C>.sql</C> or gzipped dumps
+              <strong>Import</strong> into MariaDB takes <C>.sql</C> or gzipped dumps
               from Zefaro, mariadb-dump, mysqldump or phpMyAdmin. It loads them into a new
               database, or replaces an existing one after Zefaro asks you. Zefaro skips foreign-key
               and unique checks while loading, which makes big imports much faster.
@@ -1093,8 +1085,8 @@ export const SECTIONS: DocSection[] = [
               left out.
             </>,
             <>
-              Zefaro checks which kind of server made a dump, and refuses a MySQL or MariaDB dump
-              on the PostgreSQL tab, or a PostgreSQL dump on the others, before it changes anything.
+              Zefaro checks which kind of server made a dump, and refuses a MariaDB dump
+              on the PostgreSQL tab, or a PostgreSQL dump on the MariaDB tab, before it changes anything.
             </>,
             <>
               A progress bar shows size, speed and time left. You can leave the page and come
@@ -1226,7 +1218,7 @@ export const SECTIONS: DocSection[] = [
             ["Web server errors", <>nginx errors, plus PHP errors and warnings from your sites (<C>nginx-error.log</C>).</>],
             ["Requests", <>Every request with its method, path, status, site, size and time (<C>nginx-access.log</C>).</>],
             ["PHP <version>", <>What php-cgi itself prints, such as startup problems (<C>php-&lt;version&gt;.log</C>).</>],
-            ["MariaDB, MySQL, PostgreSQL, Redis", <>The database servers (<C>mariadb.log</C>, <C>mysql.log</C>, <C>postgresql.log</C>, <C>redis.log</C>).</>],
+            ["MariaDB, PostgreSQL, Redis", <>The database servers (<C>mariadb.log</C>, <C>postgresql.log</C>, <C>redis.log</C>).</>],
             ["DNS, nginx output", <>Zefaro's <C>.test</C> name server and nginx's console (<C>dns.log</C>, <C>nginx-stdout.log</C>).</>],
           ]}
         />
@@ -1274,7 +1266,6 @@ export const SECTIONS: DocSection[] = [
             ["data\\mailpit\\", "Mail that Mailpit caught."],
             ["redis\\", "Redis configuration and its saved data."],
             ["apps\\phpmyadmin\\", "phpMyAdmin."],
-            ["apps\\adminer\\", <>Adminer, with Zefaro's <C>index.php</C> in front of it.</>],
             ["composer\\", "Zefaro's Composer home, with global packages such as the Laravel installer."],
             ["certs\\", "Zefaro's certificate authority (its key encrypted for your Windows account) and one certificate per secured site."],
             ["runtime\\", "Zefaro's PHP helper for the site tools."],
@@ -1356,8 +1347,8 @@ export const SECTIONS: DocSection[] = [
             ["php", <>A PHP line such as <C>8.4</C>.</>],
             ["https", "Serve the site over HTTPS."],
             ["proxy", "A dev server's port, for a site that forwards instead of running PHP."],
-            ["services", <><C>mariadb</C>, <C>mysql</C>, <C>postgresql</C>, <C>redis</C> or <C>mailpit</C>, started when the folder is linked.</>],
-            ["database", <>A database to create when it doesn't exist (<C>mariadb</C>, <C>mysql</C> or <C>pgsql</C>). Written from a <C>.env</C>, <C>mysql</C> means a <C>DB_PORT</C> of 3307.</>],
+            ["services", <><C>mariadb</C>, <C>postgresql</C>, <C>redis</C> or <C>mailpit</C>, started when the folder is linked.</>],
+            ["database", <>A database to create when it doesn't exist (<C>mariadb</C> or <C>pgsql</C>). Written from a <C>.env</C>, <C>mysql</C> is read as <C>mariadb</C>.</>],
             ["workers", "Commands Zefaro keeps running for the site, as on the Workers tab."],
           ]}
         />
@@ -1429,13 +1420,13 @@ export const SECTIONS: DocSection[] = [
         />
         <H3>Back up and restore</H3>
         <P>
-          The <em>Updates and backup</em> tab of Settings saves your sites and settings, and your MariaDB, MySQL and PostgreSQL databases, into
+          The <em>Backup</em> tab of Settings saves your sites and settings, and your MariaDB and PostgreSQL databases, into
           one zip file, and loads such a file again, on this computer or another one. A restore shows what is in the
           file first, and you choose what to load.
         </P>
         <Rows
           rows={[
-            ["In the backup", <>Your sites and settings (the same <C>config.json</C> Zefaro keeps), and one SQL dump per database of each installed server: MariaDB, MySQL and PostgreSQL.</>],
+            ["In the backup", <>Your sites and settings (the same <C>config.json</C> Zefaro keeps), and one SQL dump per database of each installed server: MariaDB and PostgreSQL.</>],
             ["Left out", "The HTTPS certificate authority (its private key is encrypted for your Windows account and can't be opened elsewhere, so Zefaro makes a new one and you trust it again), downloaded programs, mail and your project folders."],
             ["Databases on restore", "Each goes back to the server it came from, into a new database. One that already exists there is skipped and never overwritten; drop it on the Databases page first if you want the backup's copy."],
             ["Sites and settings on restore", <>Replace what you have now. A copy of the current <C>config.json</C> is kept next to it as <C>config.before-restore-…json</C>. Open Diagnostics afterwards: site folders and the local domain may differ on another computer.</>],
@@ -1445,7 +1436,7 @@ export const SECTIONS: DocSection[] = [
           The servers take turns: one that isn't running starts for its databases and stops again, so a backup never
           leaves more running than it found. Restoring installs a server first if the file has databases for it and it
           isn't there yet. Both can be cancelled, and a cancelled or failed backup leaves no half-written file. Zefaro
-          versions from before MySQL and PostgreSQL backups refuse a file that has them, and say why.
+          versions from before PostgreSQL backups refuse a file that has them, and say why.
         </P>
         <P>
           <em>Automatic backups</em>, on the same tab, makes the same backup by itself every day or every week at
@@ -1457,7 +1448,7 @@ export const SECTIONS: DocSection[] = [
         <H3>Updates</H3>
         <P>
           When Zefaro starts, it asks GitHub for its latest release and tells you when a new one is out. Click{" "}
-          <em>Update now</em> in that message, or on the <em>Updates and backup</em> tab of Settings, and Zefaro downloads the installer from the
+          <em>Update now</em> in that message, or on the <em>General</em> tab of Settings, and Zefaro downloads the installer from the
           project's GitHub release and checks it against the SHA-256 published with the release. A file that doesn't
           match is deleted and never run. Then Zefaro stops your services, closes, and the installer replaces it and
           opens it again; your sites, settings, databases, the DNS rule and the HTTPS certificate stay.
@@ -1506,7 +1497,7 @@ export const SECTIONS: DocSection[] = [
         </P>
         <H3>The browser says the connection isn't private</H3>
         <P>
-          Trust Zefaro's certificate authority (<em>Trust certificate…</em> on the <em>HTTPS and system</em>
+          Trust Zefaro's certificate authority (<em>Trust certificate…</em> on the <em>System</em>
           tab of Settings), then restart the browser. If it still warns, check that the address is the{" "}
           <C>.test</C> name shown on the Sites page.
         </P>
