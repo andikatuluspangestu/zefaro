@@ -7,10 +7,9 @@ import { IconAlert } from "@/components/icon-alert";
 import { BackButton } from "@/components/settings-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Empty,
   EmptyDescription,
@@ -39,21 +38,16 @@ import type { Overview, SiteInfo } from "./types";
 
 export type SiteTab = "overview" | "data" | "config" | "packages" | "logs" | "tinker" | "artisan" | "tests" | "workers";
 
-const TAB_ICON: Record<SiteTab, string> = {
-  overview: "gauge-high",
-  data: "database",
-  config: "sliders",
-  packages: "cubes",
-  logs: "scroll",
-  tinker: "terminal",
-  artisan: "wand-magic-sparkles",
-  tests: "vial-circle-check",
-  workers: "gears",
-};
-
-/** Everyday tabs first; the developer tools after a divider. */
-const MAIN_TABS: SiteTab[] = ["overview", "logs", "data", "config", "packages"];
-const TOOL_TABS: SiteTab[] = ["tinker", "artisan", "tests", "workers"];
+/** Five places to go; the groups with more than one page show them as a second row. */
+type Group = "overview" | "data" | "logs" | "develop" | "manage";
+const GROUPS: { id: Group; icon: string; tabs: SiteTab[] }[] = [
+  { id: "overview", icon: "gauge-high", tabs: ["overview"] },
+  { id: "data", icon: "database", tabs: ["data"] },
+  { id: "logs", icon: "scroll", tabs: ["logs"] },
+  { id: "develop", icon: "terminal", tabs: ["tinker", "artisan", "tests", "workers"] },
+  { id: "manage", icon: "sliders", tabs: ["config", "packages"] },
+];
+const groupOf = (tab: SiteTab) => GROUPS.find((g) => g.tabs.includes(tab))!;
 
 const messages = defineMessages({
   en: {
@@ -64,6 +58,7 @@ const messages = defineMessages({
     saveProject: "Save zefaro.json",
     saveProjectHint: "Writes this site's settings into its folder, so others can set it up the same way",
     savedProject: "Saved zefaro.json",
+    groups: { overview: "Overview", data: "Data", logs: "Logs", develop: "Develop", manage: "Manage" },
     tabs: {
       overview: "Overview",
       data: "Data",
@@ -119,6 +114,7 @@ const messages = defineMessages({
     saveProject: "Simpan zefaro.json",
     saveProjectHint: "Menulis pengaturan situs ini ke foldernya, supaya orang lain bisa menyiapkannya dengan cara yang sama",
     savedProject: "zefaro.json disimpan",
+    groups: { overview: "Ringkasan", data: "Data", logs: "Log", develop: "Pengembangan", manage: "Kelola" },
     tabs: {
       overview: "Ringkasan",
       data: "Data",
@@ -188,7 +184,13 @@ export function SitePage({
   const [overview, setOverview] = useState<Overview | null>(() => overviewCache.get(name) ?? null);
   const [overviewError, setOverviewError] = useState<string | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(false);
-  const [tab, setTab] = useState<SiteTab>(initialTab ?? "overview");
+  const [tab, setTabNow] = useState<SiteTab>(initialTab ?? "overview");
+  /** The page last open in each group, so coming back to Develop returns to Artisan, say. */
+  const lastTab = useRef<Partial<Record<Group, SiteTab>>>({});
+  const setTab = useCallback((next: SiteTab) => {
+    lastTab.current[groupOf(next).id] = next;
+    setTabNow(next);
+  }, []);
   const [tinkerDraft, setTinkerDraft] = useState<{ code: string; at: number } | null>(null);
   const [installJob, setInstallJob] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -300,9 +302,9 @@ export function SitePage({
   return (
     <>
       <BackButton label={t.back} onClick={onBack} />
-      <Card className="mb-5 gap-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-xl text-primary">
+      <header className="mb-4 space-y-3 border-b pb-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-xl text-primary">
             <Icon name={fw?.icon ?? "laravel"} variant={fw && !fw.brand ? "solid" : "brands"} className="w-auto" />
           </div>
           <div className="min-w-0 flex-1 basis-48 space-y-1.5">
@@ -324,7 +326,7 @@ export function SitePage({
               </Button>
             </div>
           </div>
-          <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             <Button size="lg" className="flex-1 sm:flex-none" onClick={() => openUrl(site.url)}>
               <Icon name="arrow-up-right-from-square" />
               {t.openInBrowser}
@@ -378,7 +380,7 @@ export function SitePage({
             <Badge variant={overview.environment === "production" ? "destructive" : "outline"}>{overview.environment}</Badge>
           )}
         </div>
-      </Card>
+      </header>
 
       <PhoneBanner phone={phone} />
       <ShareBanner site={name} share={share} />
@@ -450,27 +452,46 @@ export function SitePage({
               </div>
             </IconAlert>
           )}
-          <Tabs value={tab} onValueChange={(v) => setTab(v as SiteTab)} className="gap-5">
-            <TabsList
-              variant="line"
-              className="h-auto w-full max-w-full justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none border-b p-0 [scrollbar-width:none] group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden"
-            >
-              {[...MAIN_TABS, null, ...TOOL_TABS].map((key) =>
-                key === null ? (
-                  <span key="divider" aria-hidden className="mx-2 h-5 w-px shrink-0 self-center bg-border" />
-                ) : (
-                  <TabsTrigger
-                    key={key}
-                    value={key}
-                    title={t.tabHints[key] || undefined}
-                    className="h-10 flex-none rounded-none px-3 text-sm group-data-horizontal/tabs:after:bottom-0 group-data-[variant=line]/tabs-list:after:bg-primary"
-                  >
-                    <Icon name={TAB_ICON[key]} className="w-3.5 text-xs" />
-                    {t.tabs[key]}
-                  </TabsTrigger>
-                ),
+          <Tabs value={tab} onValueChange={(v) => setTab(v as SiteTab)} className="gap-4">
+            <nav aria-label={site.name} className="-mt-1 space-y-3">
+              <div className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {GROUPS.map((g) => {
+                  const active = groupOf(tab).id === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setTab(active ? tab : (lastTab.current[g.id] ?? g.tabs[0]))}
+                      className={`-mb-px flex h-10 shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                        active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Icon name={g.icon} className="w-3.5 text-xs" />
+                      {t.groups[g.id]}
+                    </button>
+                  );
+                })}
+              </div>
+              {groupOf(tab).tabs.length > 1 && (
+                <div className="flex flex-wrap gap-1">
+                  {groupOf(tab).tabs.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-current={tab === key ? "page" : undefined}
+                      title={t.tabHints[key] || undefined}
+                      onClick={() => setTab(key)}
+                      className={`cursor-pointer rounded-md px-2.5 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                        tab === key ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                      }`}
+                    >
+                      {t.tabs[key]}
+                    </button>
+                  ))}
+                </div>
               )}
-            </TabsList>
+            </nav>
             <TabsContent value="overview">
               <OverviewTab
                 info={info}

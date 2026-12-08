@@ -17,6 +17,8 @@ import type { Overview, SiteInfo } from "./types";
 const messages = defineMessages({
   en: {
     reload: "Reload",
+    showDetails: "Show app details",
+    hideDetails: "Hide app details",
     loadFailed: "Zefaro couldn't start this app",
     application: "Application",
     drivers: "Drivers and state",
@@ -131,6 +133,8 @@ const messages = defineMessages({
   },
   id: {
     reload: "Muat ulang",
+    showDetails: "Tampilkan detail aplikasi",
+    hideDetails: "Sembunyikan detail aplikasi",
     loadFailed: "Zefaro tidak bisa menjalankan aplikasi ini",
     application: "Aplikasi",
     drivers: "Driver dan kondisi",
@@ -273,6 +277,7 @@ export function OverviewTab({
   const t = useT(messages);
   const c = useT(common);
   const [running, setRunning] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
   const site = info.site.name;
 
   if (error)
@@ -510,6 +515,14 @@ export function OverviewTab({
         />
       </div>
 
+      <div>
+        <Button size="sm" variant="ghost" className="-ml-2 text-muted-foreground" onClick={() => setDetails((v) => !v)} aria-expanded={details}>
+          <Icon name={details ? "chevron-up" : "chevron-down"} className="w-3" />
+          {details ? t.hideDetails : t.showDetails}
+        </Button>
+      </div>
+
+      {details && (
       <div className="grid gap-4 md:grid-cols-2">
         <Group title={t.application}>
           <Row label={t.rows.name} value={overview.name} />
@@ -528,8 +541,9 @@ export function OverviewTab({
           <Row label={t.rows.caches} value={cached || t.nothingCached} />
         </Group>
       </div>
+      )}
 
-      {packages.length > 0 && (
+      {details && packages.length > 0 && (
         <Card className="gap-0 py-0">
           <div className="flex items-center justify-between border-b px-4 py-2.5">
             <h3 className="text-sm font-medium">{t.packages}</h3>
