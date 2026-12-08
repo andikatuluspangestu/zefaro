@@ -4,7 +4,10 @@ All notable changes to Zefaro are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Zefaro uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-08
+
+Zefaro 2.0 is a simpler Zefaro: fewer services, fewer decisions, and every main page redrawn around what you do
+there. It removes things (see Removed), which is why it is a major version.
 
 ### Added
 
@@ -14,7 +17,7 @@ All notable changes to Zefaro are listed here. The format follows
 - **Start All.** On Services, one button starts nginx, PHP, DNS, MariaDB and phpMyAdmin in the right order, and
   stops them again.
 - **Save memory mode** for old computers and 3 to 4 GB of RAM. It turns on by itself when Windows reports less
-  than 5 GB, and you can force it On or Off in Settings. While it is on, MariaDB, MySQL and PostgreSQL use
+  than 5 GB, and you can force it On or Off in Settings. While it is on, MariaDB and PostgreSQL use
   buffers of at most 64 MB, and closing the window to the tray frees the interface (about 400 MB) instead of only
   hiding it; opening Zefaro from the tray builds it again. Services and terminals keep running.
 
@@ -24,7 +27,14 @@ All notable changes to Zefaro are listed here. The format follows
   PHP, starts nginx and PHP and sets up the .test domain. After that Home is a web server switch and your sites.
   Services is a list grouped as Web server, Databases, Mail and Tools. In Sites, a row opens the site and "Open"
   is labelled; in New site only the name is needed, with folder, PHP version and Laravel options behind "Change"
-  and "Customize". Site tabs are grouped, with the developer tools after a divider.
+  and "Customize".
+- **Site detail.** A flat header, five places (Overview, Data, Logs, Develop, Manage) with Develop and Manage showing
+  their pages as a second row, and an overview that leads with health and four facts; the application and driver
+  tables are behind a toggle.
+- **Settings.** General opens with one card for Zefaro's version and the one action for it, then Appearance and
+  Behaviour. Rows are text only. Tabs are General, Backup and System.
+- **About.** One column of text: who Zefaro is, four plain statements, the installed software as a list, and the
+  app's own libraries behind a toggle.
 
 ### Removed
 
@@ -36,7 +46,7 @@ All notable changes to Zefaro are listed here. The format follows
 - **Adminer, RustFS and Meilisearch.** Services lists fewer things. Adminer overlapped phpMyAdmin and the
   Databases page; RustFS (S3 storage) and Meilisearch (Laravel Scout) were needed by few projects. Their folders
   under Zefaro's data directory are left alone, and can be deleted by hand.
-- **The DNS card on Services.** The local domain and its Windows rule are in Settings, on the "HTTPS and system"
+- **The DNS card on Services.** The local domain and its Windows rule are in Settings, on the "System"
   tab, under Domain settings.
 - **Scoop.** The Scoop bucket is no longer maintained. Install with the installer from the release page, or with
   `npx zefaro`.

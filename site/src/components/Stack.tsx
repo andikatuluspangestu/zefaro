@@ -21,7 +21,7 @@ export function Stack() {
               ))}
             </div>
             <figure className="stack-shot">
-              <img src={it.img} width={1920} height={1200} alt={it.alt} loading="lazy" decoding="async" />
+              <img src={it.img} width={2200} height={1400} alt={it.alt} loading="lazy" decoding="async" />
             </figure>
           </article>
         ))}
