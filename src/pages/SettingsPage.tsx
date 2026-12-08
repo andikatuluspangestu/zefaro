@@ -9,10 +9,12 @@ import { BackupScheduleGroup } from "@/components/backup-schedule";
 import { TrustCaButton, UntrustCaButton, useCaStatus } from "@/components/https-trust";
 import { PageHeader } from "@/components/page-header";
 import { SettingGroup, SettingRow } from "@/components/settings-layout";
+import { DnsSettingsPage } from "@/pages/DnsSettingsPage";
 import { ReleaseNotesPage } from "@/pages/ReleaseNotesPage";
-import { announceUpdate, openReleaseNotes, openUpdateDialog, updateMessages } from "@/components/update-check";
+import { announceUpdate, openUpdateDialog, updateMessages } from "@/components/update-check";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -35,7 +37,7 @@ function list(items: string[], and: string) {
 }
 
 /** The services that can start with Zefaro, in the order they are listed. */
-const STARTABLE = ["nginx", "mariadb", "mysql", "postgresql", "redis", "mailpit", "dns"];
+const STARTABLE = ["nginx", "mariadb", "postgresql", "redis", "mailpit", "dns"];
 
 type SettingsTab = "general" | "updates" | "system";
 const TAB_ICON: Record<SettingsTab, string> = { general: "sliders", updates: "box-archive", system: "lock" };
@@ -45,7 +47,7 @@ let lastTab: SettingsTab = "general";
 const messages = defineMessages({
   en: {
     title: "Settings",
-    tabs: { general: "General", updates: "Updates and backup", system: "HTTPS and system" },
+    tabs: { general: "General", updates: "Backup", system: "System" },
     needsAttention: "Needs attention",
     interface: {
       title: "Appearance",
@@ -55,7 +57,7 @@ const messages = defineMessages({
       options: { system: "Same as Windows", light: "Light", dark: "Dark" },
     },
     running: {
-      title: "Startup",
+      title: "Behaviour",
       windows: "Start with Windows",
       windowsHint: "Opens hidden in the system tray.",
       tray: "Keep running when closed",
@@ -102,7 +104,8 @@ const messages = defineMessages({
     computer: {
       title: "This computer",
       domain: "Local domain",
-      domainHint: "Change it in DNS settings.",
+      domainHint: "Change it, or remove the Windows rule, in the domain settings.",
+      domainSettings: "Domain settings",
       folder: "Config folder",
       copy: "Copy path",
       copied: "Path copied",
@@ -111,7 +114,7 @@ const messages = defineMessages({
   },
   id: {
     title: "Pengaturan",
-    tabs: { general: "Umum", updates: "Pembaruan dan cadangan", system: "HTTPS dan sistem" },
+    tabs: { general: "Umum", updates: "Cadangan", system: "Sistem" },
     needsAttention: "Perlu perhatian",
     interface: {
       title: "Tampilan",
@@ -121,7 +124,7 @@ const messages = defineMessages({
       options: { system: "Ikuti Windows", light: "Terang", dark: "Gelap" },
     },
     running: {
-      title: "Memulai",
+      title: "Perilaku",
       windows: "Mulai bersama Windows",
       windowsHint: "Terbuka tersembunyi di system tray.",
       tray: "Tetap berjalan saat ditutup",
@@ -168,7 +171,8 @@ const messages = defineMessages({
     computer: {
       title: "Komputer ini",
       domain: "Domain lokal",
-      domainHint: "Ganti di pengaturan DNS.",
+      domainHint: "Ganti, atau hapus aturan Windows, di pengaturan domain.",
+      domainSettings: "Pengaturan domain",
       folder: "Folder konfigurasi",
       copy: "Salin jalur",
       copied: "Jalur disalin",
@@ -217,20 +221,6 @@ const noticeMessages = defineMessages({
       "Saat situs menjawab dengan error server (500 ke atas) atau menulis error ke log Laravel-nya. Saat Zefaro di depan, pesannya muncul di dalam jendela; selain itu Windows menampilkan notifikasi. Paling banyak satu per menit untuk tiap situs.",
   },
 });
-
-function NoticesGroup({ info }: { info: AppInfo | null }) {
-  const t = useT(noticeMessages);
-  const [errors, setErrors] = useSaved(info?.notifyErrors, api.setNotifyErrors);
-  return (
-    <SettingGroup title={t.title}>
-      {[
-        <SettingRow key="errors" icon="bell" title={t.errors} description={t.errorsHint}>
-          <SavedSwitch on={errors} change={setErrors} label={t.errors} />
-        </SettingRow>,
-      ]}
-    </SettingGroup>
-  );
-}
 
 const cliMessages = defineMessages({
   en: {
@@ -308,7 +298,6 @@ function LaravelCliGroup() {
       {[
         <SettingRow
           key="cli"
-          icon="terminal"
           title={
             <span className="flex items-center gap-2">
               {t.cli}
@@ -338,7 +327,7 @@ function LaravelCliGroup() {
             </Button>
           )}
         </SettingRow>,
-        <SettingRow key="rust" icon="gear" title={t.rust} description={t.rustHint}>
+        <SettingRow key="rust" title={t.rust} description={t.rustHint}>
           {status === null ? (
             <TextPending className="w-24" />
           ) : (
@@ -360,7 +349,7 @@ function InterfaceGroup() {
   return (
     <SettingGroup title={t.title}>
       {[
-        <SettingRow key="lang" icon="language" title={t.language}>
+        <SettingRow key="lang" title={t.language}>
           <Select value={lang.setting} onValueChange={(v) => lang.setSetting(v as LangSetting)}>
             <SelectTrigger className="w-56" aria-label={t.language}>
               <SelectValue />
@@ -374,7 +363,7 @@ function InterfaceGroup() {
             </SelectContent>
           </Select>
         </SettingRow>,
-        <SettingRow key="theme" icon="circle-half-stroke" title={t.theme}>
+        <SettingRow key="theme" title={t.theme}>
           <Select value={theme.setting} onValueChange={(v) => theme.setSetting(v as ThemeSetting)}>
             <SelectTrigger className="w-56" aria-label={t.theme}>
               <SelectValue />
@@ -395,6 +384,8 @@ function InterfaceGroup() {
 
 function RunningGroup({ info }: { info: AppInfo | null }) {
   const t = useT(messages).running;
+  const n = useT(noticeMessages);
+  const [errors, setErrors] = useSaved(info?.notifyErrors, api.setNotifyErrors);
   const [picked, setPicked] = useState<string[] | null>(info?.autostart ?? null);
   const [services, setServices] = useState<Service[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -447,18 +438,20 @@ function RunningGroup({ info }: { info: AppInfo | null }) {
   return (
     <SettingGroup title={t.title}>
       {[
-        <SettingRow key="windows" icon="power-off" title={t.windows} description={t.windowsHint}>
+        <SettingRow key="windows" title={t.windows} description={t.windowsHint}>
           <SavedSwitch on={windows} change={setWindows} label={t.windows} />
         </SettingRow>,
-        <SettingRow key="tray" icon="window-minimize" title={t.tray} description={tray === false ? t.trayOff : t.trayOn}>
+        <SettingRow key="tray" title={t.tray} description={tray === false ? t.trayOff : t.trayOn}>
           <SavedSwitch on={tray} change={setTray} label={t.tray} />
         </SettingRow>,
-        <SettingRow key="services" icon="server" title={t.services} description={servicesLine}>
+        <SettingRow key="services" title={t.services} description={servicesLine}>
           <SavedSwitch on={on} change={setAll} label={t.services} />
+        </SettingRow>,
+        <SettingRow key="errors" title={n.errors} description={n.errorsHint}>
+          <SavedSwitch on={errors} change={setErrors} label={n.errors} />
         </SettingRow>,
         <SettingRow
           key="memory"
-          icon="memory"
           title={t.memory}
           description={memory ? (memory.active ? t.memoryActive(memory.totalMb) : t.memoryIdle) : undefined}
         >
@@ -482,7 +475,8 @@ function RunningGroup({ info }: { info: AppInfo | null }) {
   );
 }
 
-function UpdatesGroup({
+/** Where Zefaro stands: its version, what a check found, and the one thing to do about it. */
+function UpdateCard({
   info,
   update,
   onNotes,
@@ -515,53 +509,42 @@ function UpdatesGroup({
   };
   const page = (url: string) => openUrl(url).catch((e) => toast.error(String(e)));
   const newer = found?.newer ? found : null;
-  const version = info?.version ?? "";
-
-  const versionRow = newer ? (
-    <SettingRow key="version" icon="circle-arrow-up" title={u.available(newer.latest)} description={t.youHave(newer.current)}>
-      <Button size="sm" variant="ghost" onClick={() => openReleaseNotes(newer)}>
-        {u.notes}
-      </Button>
-      {newer.canInstall ? (
-        <Button size="sm" onClick={() => openUpdateDialog(newer)}>
-          <Icon name="download" />
-          {u.updateNow}
-        </Button>
-      ) : (
-        <Button size="sm" variant="outline" onClick={() => page(newer.url)}>
-          {t.download}
-        </Button>
-      )}
-    </SettingRow>
-  ) : (
-    <SettingRow
-      key="version"
-      icon="circle-info"
-      title={info ? t.current(version) : <TextPending className="w-24" />}
-      description={found ? t.latest : undefined}
-    >
-      <Button size="sm" variant="outline" onClick={checkNow} disabled={checking}>
-        {checking ? <Spinner className="size-3" /> : <Icon name="magnifying-glass" />}
-        {t.check}
-      </Button>
-    </SettingRow>
-  );
 
   return (
-    <SettingGroup title={t.title}>
-      {[
-        versionRow,
-        <SettingRow key="notes" icon="clock-rotate-left" title={t.notes} description={t.notesHint}>
-          <Button size="sm" variant="outline" onClick={() => onNotes(newer)}>
-            <Icon name="scroll" />
-            {t.notesView}
+    <Card className="gap-0 py-0">
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">
+            {newer ? u.available(newer.latest) : info ? t.current(info.version) : <TextPending className="w-24" />}
+          </div>
+          <div className="text-sm text-muted-foreground">{newer ? t.youHave(newer.current) : found ? t.latest : null}</div>
+        </div>
+        <Button size="sm" variant="ghost" onClick={() => onNotes(newer)}>
+          {t.notes}
+        </Button>
+        {newer ? (
+          newer.canInstall ? (
+            <Button size="sm" onClick={() => openUpdateDialog(newer)}>
+              <Icon name="download" />
+              {u.updateNow}
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => page(newer.url)}>
+              {t.download}
+            </Button>
+          )
+        ) : (
+          <Button size="sm" variant="outline" onClick={checkNow} disabled={checking}>
+            {checking && <Spinner className="size-3" />}
+            {t.check}
           </Button>
-        </SettingRow>,
-        <SettingRow key="onstart" icon="arrows-rotate" title={t.onStart}>
-          <SavedSwitch on={onStart} change={setOnStart} label={t.onStart} />
-        </SettingRow>,
-      ]}
-    </SettingGroup>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
+        <span className="text-sm text-muted-foreground">{t.onStart}</span>
+        <SavedSwitch on={onStart} change={setOnStart} label={t.onStart} />
+      </div>
+    </Card>
   );
 }
 
@@ -573,7 +556,7 @@ function HttpsGroup({ ca }: { ca: CaStatus | null }) {
     return (
       <SettingGroup title={t.title}>
         {[
-          <SettingRow key="loading" icon="certificate" title={t.authority} description={<TextPending className="w-64" />}>
+          <SettingRow key="loading" title={t.authority} description={<TextPending className="w-64" />}>
             <Pending />
           </SettingRow>,
         ]}
@@ -586,7 +569,6 @@ function HttpsGroup({ ca }: { ca: CaStatus | null }) {
       {[
         <SettingRow
           key="authority"
-          icon="certificate"
           title={t.authority}
           description={!ca.created ? t.notCreated : ca.trusted ? t.trusted : t.notTrusted}
           tone={ca.created && !ca.trusted ? "warning" : undefined}
@@ -597,7 +579,6 @@ function HttpsGroup({ ca }: { ca: CaStatus | null }) {
           ? [
               <SettingRow
                 key="scope"
-                icon="globe"
                 title={t.signsFor(ca.tld)}
                 description={
                   ca.expires
@@ -617,7 +598,7 @@ function HttpsGroup({ ca }: { ca: CaStatus | null }) {
   );
 }
 
-function ComputerGroup({ info }: { info: AppInfo | null }) {
+function ComputerGroup({ info, onDomain }: { info: AppInfo | null; onDomain: () => void }) {
   const t = useT(messages).computer;
   const copy = async (text: string) => {
     try {
@@ -630,12 +611,14 @@ function ComputerGroup({ info }: { info: AppInfo | null }) {
   return (
     <SettingGroup title={t.title}>
       {[
-        <SettingRow key="domain" icon="globe" title={t.domain} description={t.domainHint}>
+        <SettingRow key="domain" title={t.domain} description={t.domainHint}>
           {info ? <span className="font-mono text-sm">*.{info.tld}</span> : <Pending />}
+          <Button size="sm" variant="outline" onClick={onDomain}>
+            {t.domainSettings}
+          </Button>
         </SettingRow>,
         <SettingRow
           key="folder"
-          icon="folder"
           title={t.folder}
           description={
             info ? (
@@ -663,16 +646,19 @@ export function SettingsPage({ info, update = null }: { info: AppInfo | null; up
   const [tab, setTab] = useState<SettingsTab>(lastTab);
   /** The release notes page is open (with the newer version the last check found). */
   const [notes, setNotes] = useState<{ newer: UpdateInfo | null } | null>(null);
+  /** The domain settings page is open (it used to be a card on Services). */
+  const [domain, setDomain] = useState(false);
   const choose = (v: string) => {
     lastTab = v as SettingsTab;
     setTab(lastTab);
   };
   // A tab hides its rows, so it carries a dot when one of them needs you.
   const attention: Record<SettingsTab, boolean> = {
-    general: false,
-    updates: !!update?.newer,
+    general: !!update?.newer,
+    updates: false,
     system: !!ca?.created && !ca.trusted,
   };
+  if (domain) return <DnsSettingsPage backLabel={t.title} onBack={() => setDomain(false)} />;
   if (notes) {
     return <ReleaseNotesPage info={info} newer={notes.newer} backLabel={t.title} onBack={() => setNotes(null)} />;
   }
@@ -700,19 +686,18 @@ export function SettingsPage({ info, update = null }: { info: AppInfo | null; up
         </TabsList>
         {/* Each panel holds its own controls, so the panel itself is no tab stop. */}
         <TabsContent value="general" tabIndex={-1} className="space-y-6 outline-none">
+          <UpdateCard info={info} update={update} onNotes={(newer) => setNotes({ newer })} />
           <InterfaceGroup />
           <RunningGroup info={info} />
-          <NoticesGroup info={info} />
           {LARAVEL_RUST && <LaravelCliGroup />}
         </TabsContent>
         <TabsContent value="updates" tabIndex={-1} className="space-y-6 outline-none">
-          <UpdatesGroup info={info} update={update} onNotes={(newer) => setNotes({ newer })} />
           <BackupGroup />
           <BackupScheduleGroup />
         </TabsContent>
         <TabsContent value="system" tabIndex={-1} className="space-y-6 outline-none">
           <HttpsGroup ca={ca} />
-          <ComputerGroup info={info} />
+          <ComputerGroup info={info} onDomain={() => setDomain(true)} />
         </TabsContent>
       </Tabs>
     </>

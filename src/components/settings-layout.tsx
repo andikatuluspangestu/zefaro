@@ -65,7 +65,8 @@ export function SettingRow({
   tone,
   className,
 }: {
-  icon: string;
+  /** Left out on a page whose rows are text only (Settings). */
+  icon?: string;
   title: ReactNode;
   /** Left out when the title says it all. */
   description?: ReactNode;
@@ -86,16 +87,18 @@ export function SettingRow({
         className
       )}
     >
-      <ItemMedia variant="icon" className={cn(tone === "warning" && "text-warning")}>
-        <Icon name={icon} />
-      </ItemMedia>
+      {icon && (
+        <ItemMedia variant="icon" className={cn(tone === "warning" && "text-warning")}>
+          <Icon name={icon} />
+        </ItemMedia>
+      )}
       <ItemContent>
         <ItemTitle>{title}</ItemTitle>
         {/* Never cut off: a clipped explanation hides what the setting does. */}
         {description && <ItemDescription className="line-clamp-none">{description}</ItemDescription>}
       </ItemContent>
       <ItemActions>{children}</ItemActions>
-      {below && <div className="basis-full pl-11">{below}</div>}
+      {below && <div className={cn("basis-full", icon && "pl-11")}>{below}</div>}
     </Item>
   );
 }

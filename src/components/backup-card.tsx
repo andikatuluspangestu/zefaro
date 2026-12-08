@@ -27,7 +27,6 @@ const POLL_MS = 500;
 /** The servers a backup can hold databases of, in the order it lists them. */
 const SERVERS: [BackupDb["engine"], string][] = [
   ["mariadb", "MariaDB"],
-  ["mysql", "MySQL"],
   ["postgresql", "PostgreSQL"],
 ];
 
@@ -38,7 +37,7 @@ const messages = defineMessages({
     backupHint: "Sites and settings in one zip. HTTPS certificates stay out.",
     withDatabases: "Include databases",
     withDatabasesHint:
-      "Every database of MariaDB, MySQL and PostgreSQL, whichever are installed. A server that isn't running starts for its turn and stops again.",
+      "Every database of MariaDB and PostgreSQL, whichever are installed. A server that isn't running starts for its turn and stops again.",
     backUp: "Back up…",
     restoreTitle: "Restore",
     restoreHint: "From a Zefaro backup, made here or on another computer.",
@@ -82,7 +81,7 @@ const messages = defineMessages({
     backupHint: "Situs dan pengaturan dalam satu zip. Sertifikat HTTPS tidak ikut.",
     withDatabases: "Sertakan database",
     withDatabasesHint:
-      "Semua database MariaDB, MySQL, dan PostgreSQL yang terpasang. Server yang belum berjalan dinyalakan saat gilirannya, lalu dimatikan lagi.",
+      "Semua database MariaDB dan PostgreSQL yang terpasang. Server yang belum berjalan dinyalakan saat gilirannya, lalu dimatikan lagi.",
     backUp: "Cadangkan…",
     restoreTitle: "Pulihkan",
     restoreHint: "Dari cadangan Zefaro, dibuat di sini atau di komputer lain.",
@@ -311,16 +310,16 @@ export function BackupGroup() {
     <>
       <SettingGroup title={t.title}>
         {[
-          <SettingRow key="backup" icon="box-archive" title={t.backupTitle} description={t.backupHint}>
+          <SettingRow key="backup" title={t.backupTitle} description={t.backupHint}>
             <Button size="sm" variant="outline" disabled={running} onClick={chooseBackup}>
               {running ? <Spinner className="size-3" /> : <Icon name="download" />}
               {t.backUp}
             </Button>
           </SettingRow>,
-          <SettingRow key="databases" icon="database" title={t.withDatabases} description={t.withDatabasesHint}>
+          <SettingRow key="databases" title={t.withDatabases} description={t.withDatabasesHint}>
             <Switch checked={withDatabases} onCheckedChange={setWithDatabases} aria-label={t.withDatabases} />
           </SettingRow>,
-          <SettingRow key="restore" icon="clock-rotate-left" title={t.restoreTitle} description={t.restoreHint}>
+          <SettingRow key="restore" title={t.restoreTitle} description={t.restoreHint}>
             <Button size="sm" variant="outline" disabled={running} onClick={chooseRestore}>
               <Icon name="upload" />
               {t.restore}

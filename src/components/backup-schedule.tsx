@@ -32,7 +32,7 @@ const messages = defineMessages({
     keepHint: "When there are more, the oldest ones Zefaro made in that folder are deleted. Other files are never touched.",
     keepN: (n: number) => `Newest ${n}`,
     databases: "Include databases",
-    databasesHint: "Every database of MariaDB, MySQL and PostgreSQL, whichever are installed.",
+    databasesHint: "Every database of MariaDB and PostgreSQL, whichever are installed.",
     lastDone: (when: string) => `Last backup ${when}`,
     lastFailed: (when: string) => `The backup ${when} failed`,
     lastCancelled: (when: string) => `The backup ${when} was cancelled`,
@@ -59,7 +59,7 @@ const messages = defineMessages({
     keepHint: "Kalau lebih dari itu, cadangan terlama buatan Zefaro di folder itu dihapus. File lain tidak pernah disentuh.",
     keepN: (n: number) => `${n} terbaru`,
     databases: "Sertakan database",
-    databasesHint: "Semua database MariaDB, MySQL, dan PostgreSQL yang terpasang.",
+    databasesHint: "Semua database MariaDB dan PostgreSQL yang terpasang.",
     lastDone: (when: string) => `Cadangan terakhir ${when}`,
     lastFailed: (when: string) => `Pencadangan ${when} gagal`,
     lastCancelled: (when: string) => `Pencadangan ${when} dibatalkan`,
@@ -113,7 +113,6 @@ export function BackupScheduleGroup() {
   const rows = [
     <SettingRow
       key="enable"
-      icon="calendar-check"
       title={t.enable}
       description={s.enabled && view.nextMs ? t.next(when(view.nextMs)) : t.off}
     >
@@ -123,7 +122,7 @@ export function BackupScheduleGroup() {
 
   if (s.enabled) {
     rows.push(
-      <SettingRow key="when" icon="clock" title={t.when} description={t.whenHint}>
+      <SettingRow key="when" title={t.when} description={t.whenHint}>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={s.every} disabled={saving} onValueChange={(v) => save({ every: v as BackupSchedule["every"] })}>
             <SelectTrigger className="w-36" aria-label={t.when}>
@@ -163,13 +162,13 @@ export function BackupScheduleGroup() {
           </Select>
         </div>
       </SettingRow>,
-      <SettingRow key="folder" icon="folder" title={t.folder} description={<span className="break-all font-mono">{view.folder}</span>}>
+      <SettingRow key="folder" title={t.folder} description={<span className="break-all font-mono">{view.folder}</span>}>
         <Button size="sm" variant="outline" disabled={saving} onClick={chooseFolder}>
           <Icon name="folder-open" variant="regular" />
           {t.change}
         </Button>
       </SettingRow>,
-      <SettingRow key="keep" icon="layer-group" title={t.keep} description={t.keepHint}>
+      <SettingRow key="keep" title={t.keep} description={t.keepHint}>
         <Select value={String(s.keep)} disabled={saving} onValueChange={(v) => save({ keep: Number(v) })}>
           <SelectTrigger className="w-32" aria-label={t.keep}>
             <SelectValue />
@@ -183,7 +182,7 @@ export function BackupScheduleGroup() {
           </SelectContent>
         </Select>
       </SettingRow>,
-      <SettingRow key="databases" icon="database" title={t.databases} description={t.databasesHint}>
+      <SettingRow key="databases" title={t.databases} description={t.databasesHint}>
         <Switch checked={s.databases} disabled={saving} onCheckedChange={(on) => save({ databases: on })} aria-label={t.databases} />
       </SettingRow>,
     );
