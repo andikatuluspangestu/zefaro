@@ -754,3 +754,13 @@ export interface TerminalInfo {
   exitCode: number | null;
   startedMs: number;
 }
+
+/** Save-memory mode (for old or small computers). */
+export interface MemoryStatus {
+  /** The saved choice: null = automatic, otherwise on or off. */
+  setting: boolean | null;
+  /** In effect right now. */
+  active: boolean;
+  /** Installed memory in MB, when Windows reports it. */
+  totalMb: number | null;
+}

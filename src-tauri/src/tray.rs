@@ -16,6 +16,34 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        return;
+    }
+    // Save-memory mode destroyed the window while Zefaro sat in the tray: build
+    // it again. On its own thread, because creating a window from an event
+    // handler can deadlock on Windows.
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Some(config) = app.config().app.windows.first().cloned() else { return };
+        if let Ok(builder) = tauri::WebviewWindowBuilder::from_config(&app, &config) {
+            if let Ok(w) = builder.build() {
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }
+    });
+}
+
+/// Sends the window to the tray. With save-memory mode on the window is
+/// destroyed, which frees the WebView (about 400 MB); otherwise it is only hidden.
+pub fn hide_main<R: Runtime>(app: &AppHandle<R>) {
+    let Some(w) = app.get_webview_window("main") else { return };
+    let save_memory = app
+        .try_state::<crate::state::AppState>()
+        .is_some_and(|s| s.config.lock().unwrap().low_memory());
+    if save_memory {
+        let _ = w.destroy();
+    } else {
+        let _ = w.hide();
     }
 }
 

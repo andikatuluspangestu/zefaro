@@ -779,6 +779,12 @@ export const SECTIONS_ID: DocSection[] = [
           <em>Tetap berjalan saat ditutup</em> di tab <em>Umum</em> Pengaturan.
         </P>
         <P>
+          Di komputer dengan RAM kurang dari 5 GB, Zefaro mengaktifkan <em>Hemat RAM</em> sendiri.
+          Database lalu memakai buffer paling besar 64 MB, dan menutup jendela ke tray membebaskan
+          antarmuka, sekitar 400 MB, bukan hanya menyembunyikannya. Pilih Aktif atau Mati sendiri di
+          tempat yang sama di Pengaturan; perubahan database berlaku saat database dijalankan berikutnya.
+        </P>
+        <P>
           Zefaro hanya berjalan satu salinan. Membukanya lagi dari menu Start akan menampilkan
           jendela yang sudah berjalan.
         </P>

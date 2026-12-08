@@ -276,11 +276,11 @@ fn write_config(cfg: &ZefaroConfig, engine: Engine) -> AppResult<()> {
     match engine {
         Engine::MariaDb => {
             let l = mariadb::Layout::standard();
-            if mariadb::installed(&l) { mariadb::write_ini(&l, &cfg.mariadb) } else { Ok(()) }
+            if mariadb::installed(&l) { mariadb::write_ini(&l, &cfg.tuned(&cfg.mariadb)) } else { Ok(()) }
         }
         Engine::MySql => {
             let l = mysql::Layout::standard();
-            if mysql::installed(&l) { mysql::write_ini(&l, &cfg.mysql) } else { Ok(()) }
+            if mysql::installed(&l) { mysql::write_ini(&l, &cfg.tuned(&cfg.mysql)) } else { Ok(()) }
         }
         Engine::PostgreSql => Ok(()),
     }
@@ -291,14 +291,14 @@ fn write_config(cfg: &ZefaroConfig, engine: Engine) -> AppResult<()> {
 pub fn db_server_config_text(state: State<AppState>, engine: Engine) -> String {
     let cfg = state.config.lock().unwrap().clone();
     match engine {
-        Engine::MariaDb => mariadb::render_ini_with(&mariadb::Layout::standard(), &cfg.mariadb),
-        Engine::MySql => mysql::render_ini_with(&mysql::Layout::standard(), &cfg.mysql),
+        Engine::MariaDb => mariadb::render_ini_with(&mariadb::Layout::standard(), &cfg.tuned(&cfg.mariadb)),
+        Engine::MySql => mysql::render_ini_with(&mysql::Layout::standard(), &cfg.tuned(&cfg.mysql)),
         Engine::PostgreSql => {
             let mut out = String::from(
                 "# Passed to postgres.exe as -c settings by Zefaro, after its own:\n\
                  # listen_addresses=127.0.0.1, logging to postgresql.log.\n",
             );
-            for setting in postgres::tuning_settings(&cfg.postgres) {
+            for setting in postgres::tuning_settings(&cfg.tuned(&cfg.postgres)) {
                 let (k, v) = setting.split_once('=').unwrap_or((&setting, ""));
                 out.push_str(&format!("{k} = {v}\n"));
             }

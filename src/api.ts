@@ -5,6 +5,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
+  MemoryStatus,
   AppInfo,
   BackupContents,
   BackupJob,
@@ -353,6 +354,9 @@ export const api = {
   /** Settings wait to be written because another program has config.json open. */
   configPending: () => invoke<boolean>("config_pending"),
   setCloseToTray: (on: boolean) => invoke<void>("set_close_to_tray", { on }),
+  /** Save-memory mode: the saved choice (null = automatic), whether it is active now, and installed RAM. */
+  memoryStatus: () => invoke<MemoryStatus>("memory_status"),
+  setLowMemory: (setting: boolean | null) => invoke<void>("set_low_memory", { setting }),
   /** Ask GitHub whether a newer Zefaro exists. Nothing is downloaded. */
   backupInspect: (path: string) => invoke<BackupContents>("backup_inspect", { path }),
   backupStart: (path: string, databases: boolean) => invoke<void>("backup_start", { path, databases }),

@@ -139,6 +139,22 @@ pub struct DbTuning {
     pub port: u16,
 }
 
+impl ZefaroConfig {
+    /// Whether save memory is on: the user's choice, else on when the computer has little RAM.
+    pub fn low_memory(&self) -> bool {
+        self.low_memory.unwrap_or_else(crate::engine::memory::is_low_ram)
+    }
+
+    /// A database's settings as they are used: its buffer is capped while save memory is on.
+    pub fn tuned(&self, t: &DbTuning) -> DbTuning {
+        let mut t = t.clone();
+        if self.low_memory() {
+            t.memory_mb = t.memory_mb.min(crate::engine::memory::LOW_RAM_BUFFER_MB);
+        }
+        t
+    }
+}
+
 impl DbTuning {
     pub fn mysql_default() -> Self {
         Self {
@@ -277,6 +293,9 @@ pub struct ZefaroConfig {
     pub close_to_tray: bool,
     /// The user has answered the question shown the first time they close the window.
     pub close_asked: bool,
+    /// Save memory: Some(true) or Some(false) when the user chose, None to follow the computer (on when
+    /// it has little RAM). On, closing to the tray closes the window too, and database buffers are capped.
+    pub low_memory: Option<bool>,
     /// Long-running processes for sites (queue workers, schedulers, Vite).
     pub workers: Vec<crate::engine::laravel::Worker>,
     /// Folder the new site wizard last made a project in.
@@ -335,6 +354,7 @@ impl Default for ZefaroConfig {
             language: "system".into(),
             close_to_tray: true,
             close_asked: false,
+            low_memory: None,
             workers: Vec::new(),
             new_site_parent: String::new(),
             check_updates: true,

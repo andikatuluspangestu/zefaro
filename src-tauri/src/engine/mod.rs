@@ -23,6 +23,7 @@ pub mod framework;
 pub mod import;
 pub mod laravel;
 pub mod laravel_cli;
+pub mod memory;
 pub mod locks;
 pub mod logs;
 pub mod mailpit;

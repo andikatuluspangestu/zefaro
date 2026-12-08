@@ -166,12 +166,42 @@ pub fn set_close_to_tray(state: State<AppState>, on: bool) -> AppResult<()> {
 pub fn close_window(app: tauri::AppHandle, state: State<AppState>, keep_running: bool) -> AppResult<()> {
     set_close_to_tray(state, keep_running)?;
     if keep_running {
-        if let Some(w) = tauri::Manager::get_webview_window(&app, "main") {
-            let _ = w.hide();
-        }
+        crate::tray::hide_main(&app);
     } else {
         app.exit(0);
     }
+    Ok(())
+}
+
+/// What the interface shows for save-memory mode.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryStatus {
+    /// The saved choice: null = automatic, otherwise on or off.
+    pub setting: Option<bool>,
+    /// Whether the mode is in effect right now.
+    pub active: bool,
+    /// Installed memory in MB, when Windows reports it.
+    pub total_mb: Option<u64>,
+}
+
+#[tauri::command]
+pub fn memory_status(state: State<AppState>) -> MemoryStatus {
+    let cfg = state.config.lock().unwrap();
+    MemoryStatus {
+        setting: cfg.low_memory,
+        active: cfg.low_memory(),
+        total_mb: crate::engine::memory::physical().map(|(t, _)| t / (1024 * 1024)),
+    }
+}
+
+/// Saves the save-memory choice: null = automatic. Database buffers change the
+/// next time a database starts; the window change applies at the next hide.
+#[tauri::command]
+pub fn set_low_memory(state: State<AppState>, setting: Option<bool>) -> AppResult<()> {
+    let mut cfg = state.config.lock().unwrap();
+    cfg.low_memory = setting;
+    crate::config::save(&cfg)?;
     Ok(())
 }
 

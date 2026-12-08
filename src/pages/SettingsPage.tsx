@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AppInfo, CaStatus, LaravelCliStatus, Service, UpdateInfo } from "@/types";
+import type { AppInfo, CaStatus, LaravelCliStatus, MemoryStatus, Service, UpdateInfo } from "@/types";
 import { toast } from "sonner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "@/api";
@@ -64,6 +64,13 @@ const messages = defineMessages({
       services: "Start services with Zefaro",
       servicesOn: (names: string[]) => `${list(names, "and")} start when Zefaro opens.`,
       servicesNone: "Installed services start when Zefaro opens; none is installed yet.",
+      memory: "Save memory",
+      memoryAuto: "Automatic",
+      memoryOn: "On",
+      memoryOff: "Off",
+      memoryActive: (mb: number | null) =>
+        `On${mb ? ` (${Math.round(mb / 1024 * 10) / 10} GB of RAM)` : ""}: databases use smaller buffers, and the window is closed, not hidden, while Zefaro sits in the tray.`,
+      memoryIdle: "Off: databases use their normal buffers and the window stays loaded in the tray.",
       servicesFailed: (e: string) => `Zefaro couldn't read the services: ${e}`,
     },
     updates: {
@@ -123,6 +130,13 @@ const messages = defineMessages({
       services: "Mulai layanan bersama Zefaro",
       servicesOn: (names: string[]) => `${list(names, "dan")} dimulai saat Zefaro terbuka.`,
       servicesNone: "Layanan yang terpasang dimulai saat Zefaro terbuka; belum ada yang terpasang.",
+      memory: "Hemat RAM",
+      memoryAuto: "Otomatis",
+      memoryOn: "Aktif",
+      memoryOff: "Mati",
+      memoryActive: (mb: number | null) =>
+        `Aktif${mb ? ` (RAM ${Math.round(mb / 1024 * 10) / 10} GB)` : ""}: database memakai buffer lebih kecil, dan jendela ditutup, bukan disembunyikan, saat Zefaro di tray.`,
+      memoryIdle: "Mati: database memakai buffer normal dan jendela tetap dimuat di tray.",
       servicesFailed: (e: string) => `Zefaro tidak bisa membaca daftar layanan: ${e}`,
     },
     updates: {
@@ -386,6 +400,18 @@ function RunningGroup({ info }: { info: AppInfo | null }) {
   const [error, setError] = useState<string | null>(null);
   const [windows, setWindows] = useSaved(info?.startWithWindows, api.setStartWithWindows);
   const [tray, setTray] = useSaved(info?.closeToTray, api.setCloseToTray);
+  const [memory, setMemory] = useState<MemoryStatus | null>(null);
+  useEffect(() => {
+    api.memoryStatus().then(setMemory).catch(() => {});
+  }, []);
+  const chooseMemory = (v: string) => {
+    const setting = v === "auto" ? null : v === "on";
+    api
+      .setLowMemory(setting)
+      .then(() => api.memoryStatus())
+      .then(setMemory)
+      .catch((e) => toast.error(String(e)));
+  };
   useEffect(() => setPicked(info?.autostart ?? null), [info]);
   useEffect(() => {
     api
@@ -429,6 +455,27 @@ function RunningGroup({ info }: { info: AppInfo | null }) {
         </SettingRow>,
         <SettingRow key="services" icon="server" title={t.services} description={servicesLine}>
           <SavedSwitch on={on} change={setAll} label={t.services} />
+        </SettingRow>,
+        <SettingRow
+          key="memory"
+          icon="memory"
+          title={t.memory}
+          description={memory ? (memory.active ? t.memoryActive(memory.totalMb) : t.memoryIdle) : undefined}
+        >
+          <Select
+            value={memory ? (memory.setting === null ? "auto" : memory.setting ? "on" : "off") : undefined}
+            onValueChange={chooseMemory}
+            disabled={!memory}
+          >
+            <SelectTrigger className="w-40" aria-label={t.memory}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto">{t.memoryAuto}</SelectItem>
+              <SelectItem value="on">{t.memoryOn}</SelectItem>
+              <SelectItem value="off">{t.memoryOff}</SelectItem>
+            </SelectContent>
+          </Select>
         </SettingRow>,
       ]}
     </SettingGroup>

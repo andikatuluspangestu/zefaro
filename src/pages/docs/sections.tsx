@@ -814,6 +814,12 @@ export const SECTIONS: DocSection[] = [
           prefer; change it later with <em>Keep running when closed</em> on the <em>General</em> tab of Settings.
         </P>
         <P>
+          On a computer with less than 5 GB of RAM, Zefaro turns on <em>Save memory</em> by itself.
+          Databases then use buffers of at most 64 MB, and closing the window to the tray frees the
+          interface, about 400 MB, instead of only hiding it. Choose On or Off yourself in the same
+          place in Settings; the database change applies the next time a database starts.
+        </P>
+        <P>
           Only one Zefaro runs at a time. Opening it again from the Start menu shows the window
           that's already running.
         </P>

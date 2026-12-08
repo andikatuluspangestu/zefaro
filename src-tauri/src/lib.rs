@@ -115,7 +115,7 @@ pub fn run() {
                     let _ = window.emit("zefaro://close-asked", ());
                 } else if to_tray {
                     api.prevent_close();
-                    let _ = window.hide();
+                    tray::hide_main(window.app_handle());
                 }
             }
         })
@@ -303,12 +303,18 @@ pub fn run() {
             commands::backup::backup_dismiss,
             commands::system::config_pending,
             commands::system::close_window,
+            commands::system::memory_status,
+            commands::system::set_low_memory,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Zefaro")
         .run(move |app, event| {
-            if let tauri::RunEvent::Exit = event {
-                commands::system::stop_everything(&app.state::<AppState>());
+            match event {
+                // The last window going away (save-memory mode destroys it in the
+                // tray) is not a request to quit; only app.exit(0) is.
+                tauri::RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),
+                tauri::RunEvent::Exit => commands::system::stop_everything(&app.state::<AppState>()),
+                _ => {}
             }
         });
 }
