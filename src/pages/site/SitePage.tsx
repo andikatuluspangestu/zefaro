@@ -51,6 +51,10 @@ const TAB_ICON: Record<SiteTab, string> = {
   workers: "gears",
 };
 
+/** Everyday tabs first; the developer tools after a divider. */
+const MAIN_TABS: SiteTab[] = ["overview", "logs", "data", "config", "packages"];
+const TOOL_TABS: SiteTab[] = ["tinker", "artisan", "tests", "workers"];
+
 const messages = defineMessages({
   en: {
     back: "Sites",
@@ -70,6 +74,17 @@ const messages = defineMessages({
       artisan: "Artisan",
       tests: "Tests",
       workers: "Workers",
+    },
+    tabHints: {
+      overview: "",
+      data: "",
+      config: "",
+      packages: "",
+      logs: "",
+      tinker: "Run PHP code against your app",
+      artisan: "Run Laravel commands",
+      tests: "Run your app's tests",
+      workers: "Queue and scheduler processes",
     },
     notLaravel: {
       title: "This site isn't a Laravel app",
@@ -114,6 +129,17 @@ const messages = defineMessages({
       artisan: "Artisan",
       tests: "Test",
       workers: "Worker",
+    },
+    tabHints: {
+      overview: "",
+      data: "",
+      config: "",
+      packages: "",
+      logs: "",
+      tinker: "Jalankan kode PHP pada aplikasi Anda",
+      artisan: "Jalankan perintah Laravel",
+      tests: "Jalankan tes aplikasi Anda",
+      workers: "Proses antrean dan penjadwal",
     },
     notLaravel: {
       title: "Situs ini bukan aplikasi Laravel",
@@ -281,7 +307,9 @@ export function SitePage({
           </div>
           <div className="min-w-0 flex-1 basis-48 space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 className="text-2xl font-semibold tracking-tight">{site.name}</h2>
+              <h2 className="text-2xl font-semibold tracking-tight" title={site.path}>
+                {site.name}
+              </h2>
               {site.secured && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
                   <Icon name="lock" className="w-3" />
@@ -295,9 +323,6 @@ export function SitePage({
                 <Icon name="copy" className="w-3" />
               </Button>
             </div>
-            <p className="truncate font-mono text-xs text-muted-foreground" title={site.path}>
-              {site.path}
-            </p>
           </div>
           <div className="flex w-full shrink-0 gap-2 sm:w-auto">
             <Button size="lg" className="flex-1 sm:flex-none" onClick={() => openUrl(site.url)}>
@@ -430,16 +455,21 @@ export function SitePage({
               variant="line"
               className="h-auto w-full max-w-full justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none border-b p-0 [scrollbar-width:none] group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden"
             >
-              {(Object.keys(t.tabs) as SiteTab[]).map((key) => (
-                <TabsTrigger
-                  key={key}
-                  value={key}
-                  className="h-10 flex-none rounded-none px-3 text-sm group-data-horizontal/tabs:after:bottom-0 group-data-[variant=line]/tabs-list:after:bg-primary"
-                >
-                  <Icon name={TAB_ICON[key]} className="w-3.5 text-xs" />
-                  {t.tabs[key]}
-                </TabsTrigger>
-              ))}
+              {[...MAIN_TABS, null, ...TOOL_TABS].map((key) =>
+                key === null ? (
+                  <span key="divider" aria-hidden className="mx-2 h-5 w-px shrink-0 self-center bg-border" />
+                ) : (
+                  <TabsTrigger
+                    key={key}
+                    value={key}
+                    title={t.tabHints[key] || undefined}
+                    className="h-10 flex-none rounded-none px-3 text-sm group-data-horizontal/tabs:after:bottom-0 group-data-[variant=line]/tabs-list:after:bg-primary"
+                  >
+                    <Icon name={TAB_ICON[key]} className="w-3.5 text-xs" />
+                    {t.tabs[key]}
+                  </TabsTrigger>
+                ),
+              )}
             </TabsList>
             <TabsContent value="overview">
               <OverviewTab

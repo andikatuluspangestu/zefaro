@@ -54,9 +54,9 @@ import { frameworkInfo } from "@/lib/frameworks";
 const messages = defineMessages({
   en: {
     title: "Sites",
-    description: (code: ReactNode) => <>Zefaro serves each linked folder at its own {code} address.</>,
+    description: (code: ReactNode) => <>Each site opens at its own {code} address.</>,
     linkFolder: "Link folder",
-    newSite: "New site",
+    newSite: "New Laravel site",
     chooseFolder: "Choose a project folder",
     linked: (name: string) => `Linked ${name}`,
     servesHttps: (name: string) => `Zefaro now serves ${name} over HTTPS`,
@@ -70,10 +70,13 @@ const messages = defineMessages({
       title: "No sites yet",
       description: "Make a new Laravel site, or link a project folder and Zefaro serves it at name.test.",
     },
-    columns: { site: "Site", path: "Path", actions: "Actions" },
+    columns: { site: "Site", actions: "Actions" },
     httpsFor: (name: string) => `HTTPS for ${name}`,
+    open: "Open",
     openInBrowser: "Open in browser",
-    siteTools: "Open site tools: data, Tinker, Artisan, workers",
+    siteTools: "Manage this site: data, Tinker, Artisan, workers",
+    importHint: "Coming from XAMPP or Laragon?",
+    importLink: "Import your projects",
     unlinkSite: "Unlink site",
     unlinkTitle: (name: string) => `Unlink ${name}?`,
     unlinkBody: (url: string) => `Zefaro stops serving ${url}. Your project files stay as they are.`,
@@ -82,9 +85,9 @@ const messages = defineMessages({
   },
   id: {
     title: "Situs",
-    description: (code: ReactNode) => <>Zefaro menyajikan setiap folder yang ditautkan di alamat {code} masing-masing.</>,
+    description: (code: ReactNode) => <>Setiap situs dibuka di alamat {code} masing-masing.</>,
     linkFolder: "Tautkan folder",
-    newSite: "Situs baru",
+    newSite: "Situs Laravel baru",
     chooseFolder: "Pilih folder proyek",
     linked: (name: string) => `${name} ditautkan`,
     servesHttps: (name: string) => `Zefaro kini menyajikan ${name} lewat HTTPS`,
@@ -98,10 +101,13 @@ const messages = defineMessages({
       title: "Belum ada situs",
       description: "Buat situs Laravel baru, atau tautkan folder proyek lalu Zefaro menyajikannya di name.test.",
     },
-    columns: { site: "Situs", path: "Lokasi", actions: "Tindakan" },
+    columns: { site: "Situs", actions: "Tindakan" },
     httpsFor: (name: string) => `HTTPS untuk ${name}`,
+    open: "Buka",
     openInBrowser: "Buka di browser",
-    siteTools: "Buka alat situs: data, Tinker, Artisan, worker",
+    siteTools: "Kelola situs ini: data, Tinker, Artisan, worker",
+    importHint: "Pindahan dari XAMPP atau Laragon?",
+    importLink: "Impor proyek Anda",
     unlinkSite: "Lepas tautan situs",
     unlinkTitle: (name: string) => `Lepas tautan ${name}?`,
     unlinkBody: (url: string) => `Zefaro berhenti menyajikan ${url}. File proyek Anda tetap seperti semula.`,
@@ -232,10 +238,6 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
 
   const linkButton = (
     <>
-      <Button variant="ghost" onClick={() => setImporting(true)}>
-        <Icon name="file-import" />
-        {t.import}
-      </Button>
       <Button variant="outline" onClick={link}>
         <Icon name="folder-plus" />
         {t.linkFolder}
@@ -245,6 +247,15 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
         {t.newSite}
       </Button>
     </>
+  );
+  // Import is for people moving from another tool, so it is a line of text, not a third button.
+  const importLine = (
+    <p className="text-sm text-muted-foreground">
+      {t.importHint}{" "}
+      <button type="button" className="font-medium text-primary hover:underline dark:text-info" onClick={() => setImporting(true)}>
+        {t.importLink}
+      </button>
+    </p>
   );
 
   return (
@@ -295,7 +306,10 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
             <EmptyTitle>{t.empty.title}</EmptyTitle>
             <EmptyDescription>{t.empty.description}</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>{linkButton}</EmptyContent>
+          <EmptyContent>
+            <div className="flex gap-2">{linkButton}</div>
+            {importLine}
+          </EmptyContent>
         </Empty>
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
@@ -303,21 +317,23 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
             <TableHeader>
               <TableRow>
                 <TableHead className="pl-4">{t.columns.site}</TableHead>
-                <TableHead>{t.columns.path}</TableHead>
                 <TableHead>PHP</TableHead>
                 <TableHead>HTTPS</TableHead>
-                <TableHead className="pr-4 text-right">{t.columns.actions}</TableHead>
+                <TableHead className="pr-4 text-right">
+                  <span className="sr-only">{t.columns.actions}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {sites.map((s) => (
-                <TableRow key={s.name}>
+                <TableRow key={s.name} className="cursor-pointer" onClick={() => setOpen(s.name)}>
                   <TableCell className="pl-4">
                     <div className="flex flex-col">
                       <button
-                        className="flex w-fit items-center gap-1.5 font-medium hover:text-primary hover:underline"
+                        className="flex w-fit items-center gap-1.5 font-medium hover:text-primary"
                         onClick={() => setOpen(s.name)}
-                        title={t.siteTools}
+                        title={`${t.siteTools}
+${s.path}`}
                       >
                         {s.secured && <Icon name="lock" className="w-3 text-xs text-success" />}
                         {s.name}
@@ -331,18 +347,10 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
                           </span>
                         )}
                       </button>
-                      <button
-                        className="w-fit text-xs text-muted-foreground hover:text-primary hover:underline"
-                        onClick={() => openUrl(s.url)}
-                      >
-                        {s.url}
-                      </button>
+                      <span className="text-xs text-muted-foreground">{s.url}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="max-w-56 truncate text-muted-foreground" title={s.path}>
-                    {s.path}
-                  </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     {s.proxy ? (
                       <Badge variant="secondary" title={t.proxyTitle}>
                         <Icon name="right-left" className="w-3" />:{s.proxy}
@@ -351,7 +359,7 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
                       <PhpSelect site={s} className="h-7 w-24" onChanged={() => refresh()} />
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Switch
                       checked={s.secured}
                       disabled={securing === s.name}
@@ -359,24 +367,17 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
                       aria-label={t.httpsFor(s.name)}
                     />
                   </TableCell>
-                  <TableCell className="pr-4">
-                    <div className="flex justify-end gap-1">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(s.name)}>
-                            <Icon name="screwdriver-wrench" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t.siteTools}</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" onClick={() => openUrl(s.url)}>
-                            <Icon name="arrow-up-right-from-square" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t.openInBrowser}</TooltipContent>
-                      </Tooltip>
+                  <TableCell className="pr-4" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title={t.openInBrowser}
+                        onClick={() => openUrl(s.url).catch((e) => toast.error(String(e)))}
+                      >
+                        <Icon name="arrow-up-right-from-square" />
+                        {t.open}
+                      </Button>
                       <AlertDialog>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -407,6 +408,7 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
+                      <Icon name="chevron-right" className="ml-1 w-3 text-muted-foreground" />
                     </div>
                   </TableCell>
                 </TableRow>
@@ -415,6 +417,7 @@ export function SitesPage({ intent, onIntentDone }: { intent?: Intent | null; on
           </Table>
         </Card>
       )}
+      {sites && sites.length > 0 && <div className="mt-4">{importLine}</div>}
     </>
   );
 }

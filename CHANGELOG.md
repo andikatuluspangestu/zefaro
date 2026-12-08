@@ -6,6 +6,21 @@ All notable changes to Zefaro are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Save memory mode** for old computers and 3 to 4 GB of RAM. It turns on by itself when Windows reports less
+  than 5 GB, and you can force it On or Off in Settings. While it is on, MariaDB, MySQL and PostgreSQL use
+  buffers of at most 64 MB, and closing the window to the tray frees the interface (about 400 MB) instead of only
+  hiding it; opening Zefaro from the tray builds it again. Services and terminals keep running.
+
+### Changed
+
+- **Simpler Home, Services, Sites and New site.** On a new install Home is one "Set up Zefaro" button that installs
+  PHP, starts nginx and PHP and sets up the .test domain. After that Home is a web server switch and your sites.
+  Services is a list grouped as Web server, Databases, Mail and Tools. In Sites, a row opens the site and "Open"
+  is labelled; in New site only the name is needed, with folder, PHP version and Laravel options behind "Change"
+  and "Customize". Site tabs are grouped, with the developer tools after a divider.
+
 ### Removed
 
 - **Scoop.** The Scoop bucket is no longer maintained. Install with the installer from the release page, or with

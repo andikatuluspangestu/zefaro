@@ -84,8 +84,11 @@ The four brand colours, set by the project owner:
   pages are open, so each terminal keeps its screen. Its colours come from the tokens
   (card background, foreground text, primary cursor); every ANSI colour reads at 4.5:1
   on that background, except black on the dark theme, which programs use as a fill.
-- Home is the first page: what is running, your sites, and what needs attention. While a
-  fresh install has no PHP or no site, a four-step "Get started" list leads the page.
+- Home is the first page and has one focal point per state. Without PHP or the Windows rule for the
+  local domain, a single "Set up Zefaro" button leads the page: it installs PHP, starts nginx and PHP, then
+  sets up the domain (the one step that asks for admin rights), and "Try again" resumes where it stopped.
+  After that Home is a web server switch, a warning row only when something needs attention, and the list of
+  sites; with no site yet, "New Laravel site" is the one primary button.
 - Minimum window 820 x 560; every page must fit without horizontal scroll.
 
 ## Voice

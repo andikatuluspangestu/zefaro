@@ -64,6 +64,10 @@ const messages = defineMessages({
     name: "Name",
     nameHint: "Lowercase letters, digits and hyphens. It becomes the folder and the address.",
     folder: "Folder",
+    saveIn: (path: string, php: string) => `Saved in ${path}, PHP ${php}`,
+    change: "Change",
+    customize: "Customize",
+    hideOptions: "Hide options",
     browse: "Browse",
     chooseFolder: "Choose where to make the project",
     php: "PHP version",
@@ -172,6 +176,10 @@ const messages = defineMessages({
     name: "Nama",
     nameHint: "Huruf kecil, angka, dan tanda hubung. Menjadi nama folder dan alamat.",
     folder: "Folder",
+    saveIn: (path: string, php: string) => `Disimpan di ${path}, PHP ${php}`,
+    change: "Ubah",
+    customize: "Atur",
+    hideOptions: "Sembunyikan opsi",
     browse: "Pilih",
     chooseFolder: "Pilih tempat membuat proyek",
     php: "Versi PHP",
@@ -266,6 +274,9 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
   const [problem, setProblem] = useState<string | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Folder and PHP version, and the Laravel kit, database and options: defaults until asked for. */
+  const [showDetails, setShowDetails] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const { job } = useJob(jobId);
 
   const load = () =>
@@ -338,6 +349,7 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
   const kind = form.kind;
   const isKit = form.kit !== "none";
   const officialKit = isKit && form.kit !== "community";
+  const compact = kind === "laravel" || kind === "wordpress" || kind === "php";
   const toolsMissing = kind === "laravel" && (!defaults.installer || !defaults.composer);
   const rustWarnings =
     kind === "rust"
@@ -566,6 +578,15 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
             </Field>
           ) : (
             <>
+              {compact && !showDetails && (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span className="min-w-0 break-all">{t.saveIn(form.parent, form.php || "-")}</span>
+                  <Button size="xs" variant="ghost" onClick={() => setShowDetails(true)}>
+                    {t.change}
+                  </Button>
+                </div>
+              )}
+              {(!compact || showDetails) && (
               <Field label={t.folder}>
                 <div className="flex max-w-xl gap-2">
                   <Input value={form.parent} onChange={(e) => set("parent", e.target.value)} className="font-mono text-xs" spellCheck={false} />
@@ -575,6 +596,7 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
                   </Button>
                 </div>
               </Field>
+              )}
               {kind === "rust" && (
                 <Field label={t.port} hint={t.portHint}>
                   <Input
@@ -589,7 +611,7 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
               )}
             </>
           )}
-          {kind !== "proxy" && kind !== "rust" && (
+          {kind !== "proxy" && kind !== "rust" && (!compact || showDetails) && (
           <Field label={t.php}>
             <Select value={form.php} onValueChange={(v) => set("php", v)} disabled={defaults.phpVersions.length === 0}>
               <SelectTrigger className="w-32">
@@ -618,8 +640,26 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
           )}
         </Section>
 
-        {kind === "laravel" && (
+        {kind === "laravel" && !showOptions && (
+          <Card className="flex-row flex-wrap items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-medium">{t.extras}</h3>
+              <p className="text-sm text-muted-foreground">
+                {[t.kits[form.kit].label, t[form.database].label, form.testing === "pest" ? "Pest" : "PHPUnit"].join(", ")}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setShowOptions(true)}>
+              {t.customize}
+            </Button>
+          </Card>
+        )}
+        {kind === "laravel" && showOptions && (
         <>
+        <div className="-mb-2 flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => setShowOptions(false)}>
+            {t.hideOptions}
+          </Button>
+        </div>
         <Section title={t.kit}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {KITS.map((k) => (
@@ -737,7 +777,7 @@ export function NewSitePage({ onBack, onOpenSite }: { onBack: () => void; onOpen
         </>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 pb-2">
+        <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-3 border-t bg-background/95 px-6 py-3 backdrop-blur">
           <Button size="lg" onClick={create} disabled={!canCreate}>
             <Icon name="plus" />
             {t.create}

@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { toast } from "sonner";
 import { api } from "@/api";
 import type { DbEngine, Service } from "@/types";
-import { cn } from "@/lib/utils";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { NginxSettingsPage } from "@/pages/NginxSettingsPage";
@@ -17,13 +16,8 @@ import { ServiceLogo } from "@/components/service-logo";
 import { StatusDot } from "@/components/status-dot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -32,18 +26,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { defineMessages, localeOf, useLang, useT } from "@/i18n";
 import { common } from "@/i18n/common";
 
-const CATS = [
-  { id: "core", icon: "server" },
-  { id: "database", icon: "database" },
-  { id: "mail", icon: "envelope" },
-] as const;
-
 const messages = defineMessages({
   en: {
-    cats: {
-      core: { label: "Core", hint: "nginx, one PHP listener per version, and *.test DNS" },
-      database: { label: "Databases", hint: "MariaDB, MySQL, PostgreSQL, Redis, phpMyAdmin and Adminer" },
-      mail: { label: "Mail", hint: "Mailpit catches the mail your apps send" },
+    groups: {
+      web: { label: "Web server", hint: "What opens your sites in the browser." },
+      database: { label: "Databases", hint: "Where your apps keep their data. Start only the ones you use." },
+      mail: { label: "Mail", hint: "Shows the email your apps send, instead of delivering it." },
+      tools: { label: "Tools", hint: "Programs you run from a terminal. They have nothing to start." },
     },
     installName: (name: string) => `Install ${name}`,
     manageVersions: "Manage versions",
@@ -69,13 +58,12 @@ const messages = defineMessages({
     runningOn: (name: string, port: number | null | undefined) => `${name} is running on :${port}`,
     stopped: (name: string) => `${name} stopped`,
     dnsRemoved: "Removed the *.test rule from Windows.",
-    coreRunning: "Core services are running",
-    coreStopped: "Core services stopped",
-    description: "Start and stop the background services your sites depend on.",
-    runningCount: (on: number, all: number) => `${on}/${all} running`,
-    stopAll: "Stop all",
-    startAll: "Start all",
-    noPhp: "No PHP version is installed yet. Install one to see it here.",
+    coreRunning: "The web server is running",
+    coreStopped: "The web server stopped",
+    description: "Start and stop what your sites need in the background.",
+    startWeb: "Start web server",
+    stopWeb: "Stop web server",
+    noPhp: "No PHP version is installed yet.",
     installPhp: "Install PHP",
     phpVersions: "PHP versions",
     dnsSettings: "DNS settings",
@@ -83,10 +71,11 @@ const messages = defineMessages({
     mailpitSettings: "Mailpit settings",
   },
   id: {
-    cats: {
-      core: { label: "Inti", hint: "nginx, satu listener PHP per versi, dan DNS *.test" },
-      database: { label: "Database", hint: "MariaDB, MySQL, PostgreSQL, Redis, phpMyAdmin, dan Adminer" },
-      mail: { label: "Email", hint: "Mailpit menangkap email yang dikirim aplikasi Anda" },
+    groups: {
+      web: { label: "Server web", hint: "Yang membuka situs Anda di browser." },
+      database: { label: "Database", hint: "Tempat aplikasi Anda menyimpan data. Jalankan hanya yang Anda pakai." },
+      mail: { label: "Email", hint: "Menampilkan email yang dikirim aplikasi Anda, bukan mengirimkannya." },
+      tools: { label: "Alat", hint: "Program yang dijalankan dari terminal. Tidak ada yang perlu dijalankan." },
     },
     installName: (name: string) => `Instal ${name}`,
     manageVersions: "Kelola versi",
@@ -112,13 +101,12 @@ const messages = defineMessages({
     runningOn: (name: string, port: number | null | undefined) => `${name} berjalan di :${port}`,
     stopped: (name: string) => `${name} dihentikan`,
     dnsRemoved: "Aturan *.test sudah dihapus dari Windows.",
-    coreRunning: "Layanan inti berjalan",
-    coreStopped: "Layanan inti dihentikan",
-    description: "Mulai dan hentikan layanan latar belakang yang dibutuhkan situs Anda.",
-    runningCount: (on: number, all: number) => `${on}/${all} berjalan`,
-    stopAll: "Hentikan semua",
-    startAll: "Mulai semua",
-    noPhp: "Belum ada versi PHP yang terpasang. Instal satu versi agar muncul di sini.",
+    coreRunning: "Server web berjalan",
+    coreStopped: "Server web dihentikan",
+    description: "Mulai dan hentikan yang dibutuhkan situs Anda di latar belakang.",
+    startWeb: "Jalankan server web",
+    stopWeb: "Hentikan server web",
+    noPhp: "Belum ada versi PHP yang terpasang.",
     installPhp: "Instal PHP",
     phpVersions: "Versi PHP",
     dnsSettings: "Pengaturan DNS",
@@ -127,11 +115,12 @@ const messages = defineMessages({
   },
 });
 
-const GRID = "grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3";
 /** Poll so crashes, automatic restarts and slow starts show up on their own. */
 const POLL_MS = 3000;
 
 const isPhp = (s: Service) => s.id.startsWith("php-");
+/** Node.js: a program, not a service. (DNS stays with the web server, even when it has nothing to start.) */
+const isTool = (s: Service) => s.tool && s.id !== "dns";
 
 type InstallProgress = Awaited<ReturnType<typeof api.serviceProgress>>[string];
 
@@ -168,7 +157,8 @@ function InstallBar({ progress }: { progress: InstallProgress | undefined }) {
   );
 }
 
-function ServiceCard({
+/** One service as a row: logo, name and state, then what you can do with it. */
+function ServiceRow({
   s,
   busy,
   progress,
@@ -194,13 +184,14 @@ function ServiceCard({
   const c = useT(common);
   const on = s.status === "running" || s.status === "starting";
   const where = s.url ? s.url.replace(/^https?:\/\//, "") : s.port ? `localhost:${s.port}` : null;
-  const meta = s.tool ? null : [where, s.pid ? `PID ${s.pid}` : null].filter(Boolean).join(" · ");
+  const line = [s.detail, s.available && !s.tool && on ? where : null].filter(Boolean).join(" · ");
+  const installing = !!progress || (busy && s.needsInstall);
 
-  let action;
+  let action: ReactNode;
   if (s.tool && s.id === "dns") {
     // `.localhost` has nothing to start: only the settings, where the domain can change.
     action = (
-      <Button size="sm" variant="outline" className="w-full" onClick={onSettings}>
+      <Button size="sm" variant="outline" onClick={onSettings}>
         <Icon name="globe" />
         {t.dnsSettings}
       </Button>
@@ -208,152 +199,128 @@ function ServiceCard({
   } else if (s.tool) {
     // Nothing to start or stop: manage versions instead.
     action = (
-      <Button size="sm" variant={s.needsInstall ? "default" : "outline"} className="w-full" onClick={onSettings}>
+      <Button size="sm" variant={s.needsInstall ? "default" : "outline"} onClick={onSettings}>
         <Icon name={s.needsInstall ? "download" : "layer-group"} />
         {s.needsInstall ? t.installName(s.name) : t.manageVersions}
       </Button>
     );
   } else if (!s.available) {
     action = (
-      <Badge variant="outline" className="w-full justify-center text-muted-foreground">
+      <Badge variant="outline" className="text-muted-foreground">
         {s.detail?.startsWith("Coming") ? t.comingSoon : t.notAvailable}
       </Badge>
     );
-  } else if (progress || (busy && s.needsInstall)) {
+  } else if (installing) {
     action = (
-      <div className="w-full space-y-3">
-        <InstallBar progress={progress} />
-        <Button size="sm" variant="outline" className="w-full" disabled>
-          <Spinner />
-          {t.installing}
-        </Button>
-      </div>
+      <Button size="sm" variant="outline" disabled>
+        <Spinner />
+        {t.installing}
+      </Button>
     );
   } else if (s.needsInstall && !busy) {
     // The first start downloads the service, so it stays a named button rather than a switch.
     action = (
-      <Button size="sm" className="w-full" onClick={onStart}>
+      <Button size="sm" onClick={onStart}>
         <Icon name={s.status === "error" ? "rotate" : "download"} />
         {s.status === "error" ? c.tryAgain : t.installAndStart}
       </Button>
     );
   } else {
     const pending = busy || s.status === "starting";
-    let state;
-    if (pending) {
-      state = (
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Spinner className="size-3" />
-          {busy && on ? t.stopping : t.starting}
-        </span>
-      );
-    } else if (on && s.url) {
-      const url = s.url;
-      state = (
-        <Button size="sm" variant="outline" onClick={() => openUrl(url)}>
-          <Icon name="arrow-up-right-from-square" />
-          {t.open}
-        </Button>
-      );
-    } else {
-      state = (
-        <span className={cn("text-xs", s.status === "error" ? "text-destructive" : "text-muted-foreground")}>
-          {on ? c.running : s.status === "error" ? c.failed : c.stopped}
-        </span>
-      );
-    }
     action = (
-      <div className="flex min-h-8 w-full items-center justify-between gap-2">
-        {state}
+      <>
+        {pending && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Spinner className="size-3" />
+            {busy && on ? t.stopping : t.starting}
+          </span>
+        )}
+        {!pending && on && s.url && (
+          <Button size="sm" variant="outline" onClick={() => openUrl(s.url!)}>
+            <Icon name="arrow-up-right-from-square" />
+            {t.open}
+          </Button>
+        )}
         <Switch
           checked={on}
           disabled={pending}
           onCheckedChange={(v) => (v ? onStart() : onStop())}
           aria-label={t.runName(s.name)}
         />
-      </div>
+      </>
     );
   }
 
-  return (
-    <Card
-      className={cn(
-        "gap-3 py-4 transition-colors",
-        s.status === "running" && "border-success/40",
-        s.status === "error" && "border-destructive/50",
-        !s.available && "opacity-60"
-      )}
-    >
-      <CardHeader className="gap-1 px-4">
-        <CardTitle className="flex items-center gap-3 text-sm">
-          <ServiceLogo id={s.id} status={s.status} />
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            <StatusDot status={s.status} />
-            <span className="truncate">{s.name}</span>
-          </span>
-          {onSettings && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  className="shrink-0 self-start text-muted-foreground"
-                  onClick={onSettings}
-                  aria-label={settingsLabel ?? t.settingsFor(s.name)}
-                >
-                  <Icon name="gear" className="w-3" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{settingsLabel ?? t.settingsFor(s.name)}</TooltipContent>
-            </Tooltip>
-          )}
-        </CardTitle>
-        <CardDescription className="space-y-0.5 text-xs">
-          {s.available && meta && <span className="block font-mono">{meta}</span>}
-          {s.detail && <span className="block">{s.detail}</span>}
-        </CardDescription>
-        {s.error && (
-          <div className="space-y-1.5 rounded-md bg-destructive/10 px-2 py-1 text-xs text-destructive">
-            <p className="line-clamp-3" title={s.error}>
-              {s.error}
-            </p>
-            {onSettings && /Port \d+ /.test(s.error) && (
-              <Button size="xs" variant="outline" onClick={onSettings}>
-                <Icon name="gear" className="w-3" />
-                {t.changePort}
-              </Button>
-            )}
-          </div>
-        )}
-        {s.setupDone && (
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5 whitespace-nowrap">
-              <Icon name="circle-check" className="w-3 text-success" />
-              {t.ruleActive}
-            </span>
-            <Button
-              size="xs"
-              variant="ghost"
-              className="shrink-0"
-              disabled={busy}
-              onClick={onRemoveSetup}
-              title={t.removeRuleTitle}
-            >
-              {t.remove}
+  const below = (installing || s.error || s.setupDone) && (
+    <div className="basis-full space-y-2 pl-12">
+      {installing && <InstallBar progress={progress} />}
+      {s.error && (
+        <div className="space-y-1.5 rounded-md bg-destructive/10 px-2 py-1 text-xs text-destructive">
+          <p className="line-clamp-3" title={s.error}>
+            {s.error}
+          </p>
+          {onSettings && /Port \d+ /.test(s.error) && (
+            <Button size="xs" variant="outline" onClick={onSettings}>
+              <Icon name="gear" className="w-3" />
+              {t.changePort}
             </Button>
-          </div>
+          )}
+        </div>
+      )}
+      {s.setupDone && (
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <Icon name="circle-check" className="w-3 text-success" />
+            {t.ruleActive}
+          </span>
+          <Button size="xs" variant="ghost" className="shrink-0" disabled={busy} onClick={onRemoveSetup} title={t.removeRuleTitle}>
+            {t.remove}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <Item size="sm" className={`flex-wrap rounded-none px-4 py-3 ${!s.available ? "opacity-60" : ""}`}>
+      <ItemMedia>
+        <ServiceLogo id={s.id} status={s.status} />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>
+          {!s.tool && s.available && <StatusDot status={s.status} />}
+          {s.name}
+        </ItemTitle>
+        {line && <ItemDescription className="line-clamp-none">{line}</ItemDescription>}
+      </ItemContent>
+      <ItemActions>
+        {onSettings && !s.tool && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                className="text-muted-foreground"
+                onClick={onSettings}
+                aria-label={settingsLabel ?? t.settingsFor(s.name)}
+              >
+                <Icon name="gear" className="w-3" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{settingsLabel ?? t.settingsFor(s.name)}</TooltipContent>
+          </Tooltip>
         )}
-      </CardHeader>
-      {/* mt-auto: cards in a row share one height; keep every footer at the bottom. */}
-      <CardFooter className="mt-auto px-4">{action}</CardFooter>
-    </Card>
+        {action}
+      </ItemActions>
+      {below}
+    </Item>
   );
 }
 
 const isDbEngine = (id: string) => DB_ENGINES.some((e) => e.id === id);
 
 export function ServicesPage() {
-  /** The card list, or the page a card's gear opened. */
+  /** The service list, or the page a row's gear opened. */
   const t = useT(messages);
   const cm = useT(common);
   const [view, setView] = useState<"list" | "nginx" | "php" | "dns" | "node" | "db" | "dbserver" | "mail">("list");
@@ -431,8 +398,9 @@ export function ServicesPage() {
     }
   };
 
-  // Start/stop all: background processes only, not tools like Node.js.
+  // The web server as one unit: background processes only, not programs like Node.js.
   const core = services?.filter((s) => s.category === "core" && s.available && !s.tool) ?? [];
+  const webRunning = core.some((s) => s.status === "running");
 
   const startAll = async () => {
     setBulk(true);
@@ -474,113 +442,116 @@ export function ServicesPage() {
   }
   if (view === "mail") return <MailpitSettingsPage backLabel={backLabel} onBack={back} />;
 
+  const row = (s: Service) => (
+    <ServiceRow
+      key={s.id}
+      s={s}
+      busy={busy.has(s.id)}
+      progress={progress[s.id]}
+      onStart={() =>
+        // DNS without the Windows rule can't work yet: set it up first.
+        s.id === "dns" && s.setup ? setView("dns") : act(s, true)
+      }
+      onStop={() => act(s, false)}
+      onRemoveSetup={() => removeDns(s)}
+      onSettings={
+        s.id === "nginx"
+          ? () => setView("nginx")
+          : isPhp(s)
+            ? () => setView("php")
+            : s.id === "dns"
+              ? () => setView("dns")
+              : s.id === "node"
+                ? () => setView("node")
+                : isDbEngine(s.id)
+                  ? () => {
+                      setDbEngine(s.id as DbEngine);
+                      setView("dbserver");
+                    }
+                  : s.id === "mailpit"
+                    ? () => setView("mail")
+                    : undefined
+      }
+      settingsLabel={
+        isPhp(s) ? t.phpVersions : s.id === "dns" ? t.dnsSettings : s.id === "node" ? t.nodeVersions : s.id === "mailpit" ? t.mailpitSettings : undefined
+      }
+    />
+  );
+
+  const groups = services
+    ? [
+        {
+          id: "web" as const,
+          rows: services.filter((s) => s.category === "core" && !isTool(s)),
+          noPhp: !services.some(isPhp),
+        },
+        { id: "database" as const, rows: services.filter((s) => s.category === "database"), noPhp: false },
+        { id: "mail" as const, rows: services.filter((s) => s.category === "mail"), noPhp: false },
+        { id: "tools" as const, rows: services.filter(isTool), noPhp: false },
+      ].filter((g) => g.rows.length > 0)
+    : [];
+
   return (
     <>
       <PageHeader
         title={cm.nav.services}
         description={t.description}
+        actions={
+          core.length > 0 && (
+            <Button
+              variant={webRunning ? "outline" : "default"}
+              disabled={bulk}
+              onClick={webRunning ? stopAll : startAll}
+            >
+              {bulk ? <Spinner /> : <Icon name={webRunning ? "stop" : "play"} />}
+              {webRunning ? t.stopWeb : t.startWeb}
+            </Button>
+          )
+        }
       />
 
       {services === null ? (
-        <div className={GRID}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-36 rounded-xl" />
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="space-y-8">
-          {CATS.map((c) => {
-            const cat = t.cats[c.id];
-            const list = services.filter((s) => s.category === c.id);
-            const usable = list.filter((s) => s.available && !s.tool);
-            const running = usable.filter((s) => s.status === "running").length;
-            const isCore = c.id === "core";
-            return (
-              <section key={c.id} className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Icon name={c.icon} className="text-muted-foreground" />
-                  <h3 className="text-sm font-semibold">{cat.label}</h3>
-                  {usable.length > 0 && (
-                    <Badge
-                      variant="outline"
-                      className={cn(running > 0 && "border-success/40 text-success")}
-                    >
-                      {t.runningCount(running, usable.length)}
-                    </Badge>
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <section key={g.id} className="space-y-2">
+              <div>
+                <h3 className="text-sm font-semibold">{t.groups[g.id].label}</h3>
+                <p className="text-xs text-muted-foreground">{t.groups[g.id].hint}</p>
+              </div>
+              <Card className="gap-0 overflow-hidden py-0">
+                <ItemGroup>
+                  {g.noPhp && (
+                    <Item size="sm" className="rounded-none px-4 py-3">
+                      <ItemMedia variant="icon">
+                        <Icon name="php" variant="brands" />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{t.noPhp}</ItemTitle>
+                      </ItemContent>
+                      <ItemActions>
+                        <Button size="sm" onClick={() => setView("php")}>
+                          <Icon name="download" />
+                          {t.installPhp}
+                        </Button>
+                      </ItemActions>
+                    </Item>
                   )}
-                  <span className="text-xs text-muted-foreground">{cat.hint}</span>
-                  {isCore && usable.length > 0 && (
-                    <div className="ml-auto flex gap-2">
-                      <Button size="sm" variant="outline" disabled={bulk || running === 0} onClick={stopAll}>
-                        {t.stopAll}
-                      </Button>
-                      <Button size="sm" disabled={bulk || running === usable.length} onClick={startAll}>
-                        {bulk && <Spinner />}
-                        {t.startAll}
-                      </Button>
+                  {g.rows.map((s, i) => (
+                    <div key={s.id}>
+                      {(i > 0 || g.noPhp) && <ItemSeparator className="my-0" />}
+                      {row(s)}
                     </div>
-                  )}
-                </div>
-                {isCore && !list.some(isPhp) && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-sm">
-                    <Icon name="php" variant="brands" className="text-muted-foreground" />
-                    <span className="text-muted-foreground">
-                      {t.noPhp}
-                    </span>
-                    <Button size="sm" className="ml-auto" onClick={() => setView("php")}>
-                      <Icon name="download" />
-                      {t.installPhp}
-                    </Button>
-                  </div>
-                )}
-                <div className={GRID}>
-                  {list.map((s) => (
-                    <ServiceCard
-                      key={s.id}
-                      s={s}
-                      busy={busy.has(s.id)}
-                      progress={progress[s.id]}
-                      onStart={() =>
-                        // DNS without the Windows rule can't work yet: set it up first.
-                        s.id === "dns" && s.setup ? setView("dns") : act(s, true)
-                      }
-                      onStop={() => act(s, false)}
-                      onRemoveSetup={() => removeDns(s)}
-                      onSettings={
-                        s.id === "nginx"
-                          ? () => setView("nginx")
-                          : isPhp(s)
-                            ? () => setView("php")
-                            : s.id === "dns"
-                              ? () => setView("dns")
-                              : s.id === "node"
-                                ? () => setView("node")
-                                : isDbEngine(s.id)
-                                  ? () => {
-                                      setDbEngine(s.id as DbEngine);
-                                      setView("dbserver");
-                                    }
-                                  : s.id === "mailpit"
-                                    ? () => setView("mail")
-                                    : undefined
-                      }
-                      settingsLabel={
-                        isPhp(s)
-                          ? t.phpVersions
-                          : s.id === "dns"
-                            ? t.dnsSettings
-                            : s.id === "node"
-                              ? t.nodeVersions
-                              : s.id === "mailpit"
-                                  ? t.mailpitSettings
-                                  : undefined
-                      }
-                    />
                   ))}
-                </div>
-              </section>
-            );
-          })}
+                </ItemGroup>
+              </Card>
+            </section>
+          ))}
         </div>
       )}
     </>
